@@ -16,6 +16,14 @@
 //      scopes invocation to the vertical prefixes below; the segment and
 //      vertical checks here are the same rules enforced in code.)
 //
+//   6. Item 105 Step 1 (preview branch preview-item105 only): the five
+//      gated category paths in CATEGORY_GATE below are asked of the render
+//      core FIRST, ahead of ASSETS, because static pages exist for them
+//      and the step exists to compare the D1 render against the static.
+//      A renderer error or 404 falls back to ASSETS, so the render layer
+//      still cannot take a static path down. The gate list must match
+//      CATEGORY_GATE in the renderer bundle; remove both together when
+//      the hub cutover is approved.
 // The vertical list is generated from the generator's TAXONOMY plus its
 // HOUSE_VERTS (package of record: ytpgen s02_data_tables.py) and the
 // mapping pack's 10 new verticals (vertical-mapping-pack-2026-11-14),
@@ -74,6 +82,16 @@ const VERTICALS = new Set([
   "website-design",
 ]);
 
+
+// Item 105 Step 1 gate: trade/state-slug/city-slug triples.
+const CATEGORY_GATE = new Set([
+  "plumbers/colorado/denver",
+  "hvac/colorado/denver",
+  "electricians/colorado/denver",
+  "bakeries-and-cafes/colorado/boulder",
+  "lawn-and-landscaping/colorado/denver",
+]);
+
 export async function onRequest(context) {
   const { request, env } = context;
   const segments = new URL(request.url).pathname
@@ -84,6 +102,23 @@ export async function onRequest(context) {
     (request.method === "GET" || request.method === "HEAD") &&
     segments.length === 2 &&
     VERTICALS.has(segments[0]);
+
+  const isCategoryGate =
+    (request.method === "GET" || request.method === "HEAD") &&
+    segments.length === 3 &&
+    CATEGORY_GATE.has(segments.join("/"));
+
+  if (isCategoryGate) {
+    try {
+      const rendered = await renderer.fetch(request, env, context);
+      if (rendered.status !== 404) {
+        return rendered;
+      }
+    } catch (err) {
+      // Fall through to the static page below.
+    }
+    return env.ASSETS.fetch(request);
+  }
 
   if (!isListingShape) {
     return env.ASSETS.fetch(request);

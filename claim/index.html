@@ -10,7 +10,7 @@
 <h2>What claimed owners can do</h2>
 <p>Once we verify you own or manage the business, you can request updates to your hours, your description, your services list and your photos. Every change is reviewed by a person before it goes live, so listings stay accurate for everyone.</p>
 <h2>What claiming does not include</h2>
-<p>Featured placement at the top of your town, the online booking button, and first access to matched customers are separate paid options. Claiming your listing is free and always will be.</p>
+<p>Featured placement at the top of your town, the online booking button, and first access to matched customers are separate paid options. Claiming your listing is free.</p>
 <h2>How verification works</h2>
 <p>To keep listings in the right hands, every claim includes one quick proof that the business is yours. When you pick your business below, the form shows the proofs that work for it: an automatic match when your account email is the email we already have for the business (or shares its website domain), a short code you put on your website, in your DNS, or on the business Facebook page, or a photo of a business license or utility bill emailed to us. Approval is automatic once our check finds your proof, except for a document, which a person reviews by hand. Only when none of those work do we call the phone number on the listing as a last step.</p>
 <h2>Request your claim</h2>
@@ -174,8 +174,8 @@ var vd=(verifyData&&verifyData[chosen.slug])||{email:"",website:"",domain:"",fac
 var acctEmail=(A.user&&A.user.email)?String(A.user.email).toLowerCase():"";
 var ad=acctDomain(),wd=vd.domain||domainOf(vd.website);
 var autoOk=!!((vd.email&&acctEmail&&vd.email===acctEmail)||(wd&&ad&&wd===ad));
-var out="<p class='listed' style='margin:0 0 8px'>Pick how you will prove this business is yours. Approval is automatic once our check finds your proof, usually within a day.</p>";
-out+="<label class='vmethod"+(autoOk?"":" off")+"'><input type='radio' name='vm' aria-describedby='err-verify' value='email'"+(autoOk?" checked":" disabled")+"><strong>Email match</strong><span class='vnote'>"+(autoOk?"Good news: your account email matches this business, so this claim approves automatically once we check it. Nothing else for you to do.":(vd.email?"We have a contact email on file for this business, but it is not the email you signed in with, so this method is not available. Pick another method below.":"We do not have a contact email on file for this business, so this method is not available. Pick another method below."))+"</span></label>";
+var out="<p class='listed' style='margin:0 0 8px'>Pick how you will prove this business is yours. We review every claim by hand and reply by email.</p>";
+out+="<label class='vmethod"+(autoOk?"":" off")+"'><input type='radio' name='vm' aria-describedby='err-verify' value='email'"+(autoOk?" checked":" disabled")+"><strong>Email match (fastest)</strong><span class='vnote'>"+(autoOk?"Good news: your account email matches this business, so this claim approves automatically once we check it. Nothing else for you to do.":(vd.email?"We have a contact email on file for this business, but it is not the email you signed in with, so this method is not available. Pick another method below.":"We do not have a contact email on file for this business, so this method is not available. Pick another method below."))+"</span></label>";
 if(vd.website){
 out+="<label class='vmethod'><input type='radio' name='vm' aria-describedby='err-verify' value='website'><strong>Put a code on your website or in your DNS</strong><span class='vnote'>After you submit this claim we show you a short code. Add a page or a meta tag containing the code on "+esc(domainOf(vd.website))+", or add a DNS TXT record containing the code. Our check looks for it and approves your claim automatically.</span></label>";
 }else{

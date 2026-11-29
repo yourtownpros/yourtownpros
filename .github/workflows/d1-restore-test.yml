@@ -2,8 +2,13 @@ name: D1 weekly restore test
 
 # Weekly proof that the nightly export (d1-backup.yml) is restorable:
 # download the newest export artifact, load it into a scratch database,
-# and compare per-table row counts between the scratch copy and
-# production. The comparison table is printed into the job summary and
+# and compare per-table row counts between the scratch copy and the
+# export file itself. (Production is never the comparison target: the
+# export is a point-in-time snapshot, and any delta applied to
+# production between the export and this test would fail a perfect
+# restore. Nov 29, 2026: a bench wave landed 218 listings in that
+# window and the old comparison failed exactly that way.) The
+# comparison table is printed into the job summary and
 # the job fails if any count differs. The scratch database is scratch:
 # its tables are dropped and rebuilt on every run. The restore itself
 # never writes production data; the one production write this workflow
@@ -206,6 +211,18 @@ jobs:
           wrangler d1 execute "$SCRATCH_DB" --remote --file restore/clean.sql
           echo "Restore applied."
 
+          # Expected counts come from the export file itself, never
+          # from live production (see the header comment). A wrangler
+          # export writes one INSERT statement per row, so the
+          # expected count per table is the number of INSERTs for
+          # that table in the exact file that was applied above
+          # (restore/clean.sql, the PRAGMA-stripped export).
+          declare -A expected=()
+          while IFS= read -r tname; do
+            expected["$tname"]=$(( ${expected["$tname"]:-0} + 1 ))
+          done < <(grep -oE '^INSERT INTO "[A-Za-z0-9_]+"' restore/clean.sql \
+            | sed -E 's/^INSERT INTO "//; s/"$//')
+
           tables=(listings trades states towns similar_pros partner_cards listing_partner_cards redirects meta)
           fail=0
           {
@@ -213,30 +230,28 @@ jobs:
             echo ""
             echo "Export file: $sql_file"
             echo ""
-            echo "| Table | Production | Restored scratch | Match |"
+            echo "| Table | Export file | Restored scratch | Match |"
             echo "|---|---:|---:|---|"
           } >> "$GITHUB_STEP_SUMMARY"
           for t in "${tables[@]}"; do
-            prod="$(wrangler d1 execute "$PROD_DB" --remote --json \
-              --command "SELECT COUNT(*) AS n FROM \"$t\"" \
-              | jq -r '.[0].results[0].n')"
+            exp="${expected[$t]:-0}"
             scratch="$(wrangler d1 execute "$SCRATCH_DB" --remote --json \
               --command "SELECT COUNT(*) AS n FROM \"$t\"" \
               | jq -r '.[0].results[0].n')"
-            if [ "$prod" = "$scratch" ]; then
+            if [ "$exp" = "$scratch" ]; then
               match="yes"
             else
               match="NO"
               fail=1
             fi
-            echo "| $t | $prod | $scratch | $match |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $t | $exp | $scratch | $match |" >> "$GITHUB_STEP_SUMMARY"
           done
           if [ "$fail" -ne 0 ]; then
-            echo "Row counts differ between production and the restored scratch copy."
+            echo "Row counts differ between the export file and the restored scratch copy."
             exit 1
           fi
-          echo "All nine table counts match production." >> "$GITHUB_STEP_SUMMARY"
-          echo "Restore test passed: all nine table counts match."
+          echo "All nine table counts match the export file." >> "$GITHUB_STEP_SUMMARY"
+          echo "Restore test passed: all nine table counts match the export file."
 
       - name: Quota guard record (D1 monthly write meter)
         shell: bash

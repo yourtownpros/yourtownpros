@@ -13,7 +13,7 @@ var pins=[];var pEl=document.getElementById("ytp-pins");
 if(pEl){try{pins=JSON.parse(pEl.textContent)||[]}catch(e){pins=[]}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 var map=L.map(el,{scrollWheelZoom:false});
-L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors &copy; CARTO"}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 el.addEventListener("click",function(){if(map.scrollWheelZoom&&!map.scrollWheelZoom.enabled())map.scrollWheelZoom.enable()});
 if(window.matchMedia&&window.matchMedia("(max-width:767px)").matches&&map.dragging){map.dragging.disable();el.addEventListener("click",function(){map.dragging.enable()},{once:true});}
 var pts=[];

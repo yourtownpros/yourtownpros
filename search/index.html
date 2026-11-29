@@ -32,7 +32,7 @@ html.ytp-modal-lock{overflow:hidden}
 <label for="m-when">When do you need it?</label><input id="m-when" type="text" name="when" placeholder="Example: this week, weekday mornings">
 <label for="m-zip">ZIP code</label><input id="m-zip" type="text" name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code">
 <div class="fine">Free for customers, and no obligation. We do not sell your number.</div>
-<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside><div class="cat-main"><div class="filterbar" id="ytp-sbar" hidden><span class="rcount" id="ytp-scount"></span> <button type="button" class="fbtn areachip78" id="ytp-areachip78" hidden>Map area only · Clear</button><span>Sort: <button type="button" class="fbtn sf-sort active" data-s="rec">Recommended</button> <button type="button" class="fbtn sf-sort" data-s="rating">Rating</button> <button type="button" class="fbtn sf-sort" data-s="reviews">Most reviewed</button> <button type="button" class="fbtn sf-sort" data-s="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div><div id="results-list"></div><details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details><p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves [Town] area"; it gets no map pin. Every listing keeps its town and category pages.</p></div><aside class="cat-map" aria-label="Map" id="ytp-smap-wrap"><div class="mappanel"><div id="ytp-smap" class="ytp-map"></div><button type="button" id="ytp-area78" class="area78btn" hidden>Search this area</button><div id="ytp-smap-load" class="smap-load" hidden>Loading map</div></div></aside></div>
+<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside><div class="cat-main"><div class="filterbar" id="ytp-sbar" hidden><span class="rcount" id="ytp-scount"></span> <button type="button" class="fbtn areachip78" id="ytp-areachip78" hidden>Map area only · Clear</button><span>Sort: <button type="button" class="fbtn sf-sort active" data-s="rec">Recommended</button> <button type="button" class="fbtn sf-sort" data-s="rating">Rating</button> <button type="button" class="fbtn sf-sort" data-s="reviews">Most reviewed</button> <button type="button" class="fbtn sf-sort" data-s="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div><div id="results-list"></div><details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, listings in the town you searched come before listings from nearby towns. Within each group, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder each group by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details><p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves [Town] area"; it gets no map pin. Every listing keeps its town and category pages.</p></div><aside class="cat-map" aria-label="Map" id="ytp-smap-wrap"><div class="mappanel"><div id="ytp-smap" class="ytp-map"></div><button type="button" id="ytp-area78" class="area78btn" hidden>Search this area</button><div id="ytp-smap-load" class="smap-load" hidden>Loading map</div></div></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>
 
 window.YTPLoad = (function () {
@@ -491,7 +491,14 @@ function srchSummary(res, label, town, st) {
     var arr = list.slice();
     var hd = arr.filter(function (p) { return isHold(p); }); if (hd.length) { var nh = arr.filter(function (p) { return !isHold(p); }); return sortResults(nh, mode).concat(hd.sort(legacyCmp)); }
     if (mode === "distance") { arr.sort(legacyCmp); return arr; }
+    /* Locality gate: in-town rows precede nearby rows in every mode below
+       (in rec, Featured still comes first). radiusSearch already orders
+       in-town first; without this gate the display sort discarded that
+       order and a high-review shop from a nearby city led every town
+       search. legacyCmp (distance mode and the tiebreaks) already gates
+       on inTown, so it needs no change. */
     if (mode === "rating") { arr.sort(function (a, b) {
+      if (a.inTown !== b.inTown) return a.inTown ? -1 : 1;
       var ra = a.row.rating == null ? -1 : parseFloat(a.row.rating),
           rb = b.row.rating == null ? -1 : parseFloat(b.row.rating);
       if (rb !== ra) return rb - ra;
@@ -500,6 +507,7 @@ function srchSummary(res, label, town, st) {
       if (cb !== ca) return cb - ca;
       return legacyCmp(a, b); }); return arr; }
     if (mode === "reviews") { arr.sort(function (a, b) {
+      if (a.inTown !== b.inTown) return a.inTown ? -1 : 1;
       var ca = parseInt(a.row.reviews, 10) || 0,
           cb = parseInt(b.row.reviews, 10) || 0;
       if (cb !== ca) return cb - ca;
@@ -510,6 +518,7 @@ function srchSummary(res, label, town, st) {
     arr.sort(function (a, b) {
       var fa = isFeat(a) ? 0 : 1, fb = isFeat(b) ? 0 : 1;
       if (fa !== fb) return fa - fb;
+      if (a.inTown !== b.inTown) return a.inTown ? -1 : 1;
       var ra = isReviewed(a) ? 0 : 1, rb = isReviewed(b) ? 0 : 1;
       if (ra !== rb) return ra - rb;
       if (ra === 0) { var sa = revScore(a), sb = revScore(b);

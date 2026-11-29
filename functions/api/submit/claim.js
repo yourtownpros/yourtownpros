@@ -100,7 +100,7 @@ async function handleClaim(context) {
     return jsonFail(
       401,
       "unauthorized",
-      "Sign in with Google to send your claim, then try again."
+      "Sign in to send your claim, then try again."
     );
   }
 

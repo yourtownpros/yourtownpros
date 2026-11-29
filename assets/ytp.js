@@ -485,6 +485,37 @@ function fullName(){if(!A.user)return "";var m=A.user.user_metadata||{};return S
 A.firstName=function(){var n=fullName();return n?n.split(/\s+/)[0]:(A.user?(A.user.email||"").split("@")[0]:"")};
 A.displayName=function(){var n=fullName();if(!n)return A.user?A.user.email||"":"";var p=n.split(/\s+/);return p.length>1?p[0]+" "+p[1].charAt(0)+".":p[0]};
 A.signIn=function(){if(!A.sb)return;A.sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.href}})};
+A.signInGoogle=A.signIn;
+/* Email code sign-in (Nov 28, 2026): Supabase already has magic link + email OTP enabled; the site only offered Google. This adds an email option in a small modal the script injects itself, so no template change is needed. Google stays one click. */
+function authModal(){
+var ex=document.getElementById("ytp-auth-modal");if(ex){ex.hidden=false;return}
+var st=document.createElement("style");st.textContent="#ytp-auth-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,20,35,.55)}#ytp-auth-modal[hidden]{display:none}.ytp-am-card{background:#fff;color:#14202e;border-radius:14px;max-width:360px;width:calc(100% - 32px);padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.35);font:inherit}.ytp-am-card h2{margin:0 0 6px;font-size:20px}.ytp-am-card p{margin:0 0 14px;color:#4a5a6a;font-size:14px}.ytp-am-btn{display:block;width:100%;box-sizing:border-box;padding:11px 14px;border-radius:9px;border:1px solid #c9d4de;background:#fff;color:#14202e;font-size:15px;cursor:pointer;text-align:center}.ytp-am-btn.primary{background:#0f5fd0;border-color:#0f5fd0;color:#fff;margin-top:10px}.ytp-am-or{text-align:center;color:#7a8a99;font-size:13px;margin:14px 0}.ytp-am-card input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #c9d4de;border-radius:9px;font-size:15px}.ytp-am-err{color:#b3261e;font-size:13px;min-height:16px;margin-top:8px}.ytp-am-x{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:#4a5a6a;line-height:1}";document.head.appendChild(st);
+var wrap=document.createElement("div");wrap.id="ytp-auth-modal";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","Sign in");
+wrap.innerHTML='<div class="ytp-am-card"><button class="ytp-am-x" aria-label="Close">&times;</button><h2>Sign in to YourTownPros</h2><p>Claim and manage your business listing. Free, no card required.</p><button class="ytp-am-btn" id="ytp-am-google" type="button">Continue with Google</button><div class="ytp-am-or">or use your email</div><div id="ytp-am-step1"><input id="ytp-am-email" type="email" autocomplete="email" placeholder="you@yourbusiness.com" aria-label="Email address"><button class="ytp-am-btn primary" id="ytp-am-send" type="button">Email me a sign-in code</button><p style="margin:10px 0 0;font-size:13px">Use any email you check. It does not need to match your listing.</p></div><div id="ytp-am-step2" hidden><p>Enter the 8-digit code we emailed you. You can also click the link in that email.</p><input id="ytp-am-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="8-digit code" aria-label="Sign-in code"><button class="ytp-am-btn primary" id="ytp-am-verify" type="button">Verify and sign in</button></div><div class="ytp-am-err" id="ytp-am-err" role="alert"></div></div>';
+document.body.appendChild(wrap);
+function close(){wrap.hidden=true}
+wrap.querySelector(".ytp-am-x").addEventListener("click",close);
+wrap.addEventListener("click",function(e){if(e.target===wrap)close()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+var err=wrap.querySelector("#ytp-am-err");
+wrap.querySelector("#ytp-am-google").addEventListener("click",function(){A.signIn()});
+wrap.querySelector("#ytp-am-send").addEventListener("click",function(){
+var em=wrap.querySelector("#ytp-am-email").value.trim();err.textContent="";
+if(!em||em.indexOf("@")<0){err.textContent="Enter your email address.";return}
+A.sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}}).then(function(r){
+if(r&&r.error){err.textContent="That did not go through. Check the address and try again.";return}
+wrap.querySelector("#ytp-am-step1").hidden=true;wrap.querySelector("#ytp-am-step2").hidden=false;wrap.querySelector("#ytp-am-code").focus();
+}).catch(function(){err.textContent="That did not go through. Check the address and try again."})});
+wrap.querySelector("#ytp-am-verify").addEventListener("click",function(){
+var em=wrap.querySelector("#ytp-am-email").value.trim();var code=wrap.querySelector("#ytp-am-code").value.trim();err.textContent="";
+if(!code){err.textContent="Enter the code from the email.";return}
+A.sb.auth.verifyOtp({email:em,token:code,type:"email"}).then(function(r){
+if(r&&r.error){err.textContent="That code did not match. Check it and try again.";return}
+close();
+}).catch(function(){err.textContent="That code did not match. Check it and try again."})});
+var emi=wrap.querySelector("#ytp-am-email");if(emi)emi.focus();
+}
+A.openAuth=function(){if(!A.sb)return;authModal()};
 A.signOut=function(){if(!A.sb)return;A.sb.auth.signOut().then(function(){window.location.reload()})};
 var ownerProbed=false;
 function probeOwner(){var link=document.getElementById("ytp-biz-link");if(!link)return;
@@ -494,7 +525,7 @@ try{A.sb.from("profiles").select("is_owner").eq("id",A.user.id).then(function(r)
 function render(){var si=document.getElementById("ytp-signin"),um=document.getElementById("ytp-umenu"),ub=document.getElementById("ytp-ubtn");if(!si||!um)return;if(A.user){si.hidden=true;um.hidden=false;if(ub){/* Item 27: signed-in state shows a circular initials badge with a chevron. */
 var nm=fullName(),ini;if(nm){var pp=nm.split(/\s+/);ini=(pp[0].charAt(0)+(pp.length>1?pp[pp.length-1].charAt(0):"")).toUpperCase()}else{ini=((A.user.email||"A").charAt(0)).toUpperCase()}
 ub.innerHTML="";var sp=document.createElement("span");sp.className="uinit";sp.setAttribute("aria-hidden","true");sp.textContent=ini;ub.appendChild(sp);var cv=document.createElement("span");cv.className="uchev";cv.setAttribute("aria-hidden","true");cv.innerHTML='<svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';ub.appendChild(cv);ub.classList.add("hasbadge");ub.setAttribute("aria-label","Account menu for "+(nm||A.user.email||"your account"))}}else{si.hidden=false;um.hidden=true}probeOwner()}
-function wire(){var si=document.getElementById("ytp-signin");if(si)si.addEventListener("click",function(){A.signIn()});
+function wire(){var si=document.getElementById("ytp-signin");if(si)si.addEventListener("click",function(){A.openAuth()});
 var ub=document.getElementById("ytp-ubtn"),um=document.getElementById("ytp-umenu");
 if(ub&&um){ub.addEventListener("click",function(e){e.stopPropagation();var open=um.classList.toggle("open");ub.setAttribute("aria-expanded",open?"true":"false")});
 document.addEventListener("click",function(e){if(!um.contains(e.target)){um.classList.remove("open");ub.setAttribute("aria-expanded","false")}});

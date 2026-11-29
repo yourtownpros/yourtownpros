@@ -879,3 +879,286 @@ a.cs78:hover{border-color:#0e7a5f;color:#0e7a5f}
 .badgecode90{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
 .badgecopy90{min-height:44px;padding:8px 16px;font:inherit;font-weight:700;background:#0e7a5f;color:#fff;border:1px solid #0e7a5f;border-radius:999px;cursor:pointer}
 .badgelapse90{background:#e8f3ee;border-radius:8px;padding:10px 12px}
+
+/* ==========================================================================
+   YourTownPros UI system, U-01 consistency pass (Lane M rebuild, 2026-11-29)
+   Built against CURRENT MAIN: yourtownpros/yourtownpros @ a1889c26
+   (assets/ytp.css 67,509 bytes, md5 9768091b573da23d21727bc45399a9dd,
+   byte-identical to the Nov 24 snapshot Lane A worked from).
+   HOW TO MERGE: append this whole block at the END of assets/ytp.css, after
+   every legacy rule, so these rules win on equal specificity. Do not edit
+   values here to taste: the numbers are Robert's spec.
+   ROBERT'S CORRECTIONS APPLIED (Nov 29, overriding Lane A where they differ):
+   - "Claim your business" (.hclaim header link, .claimbtn) is PRIMARY green.
+   - Dark (#12212E) is ONLY the Sign in / account menu control (.hsignin).
+     Nothing else dark. .acctform and .respbox submits are PRIMARY.
+   - Result cards: Get Free Quote is PRIMARY, the phone button is SECONDARY.
+   Selector corrections vs Lane A (verified on current main): result cards
+   are .result-card with actions in .rlinks.ract57 (phone .telbtn57, quote
+   .rtel, directions .rtel.dir76); the header search is .hsearch57/.hgo57;
+   claim method cards are .vmethod with .off for disabled; there is no
+   .catrow wrapper and no .method-card class on current main.
+   ========================================================================== */
+
+:root{
+  --ytp-green:#0E7A5F;        /* primary */
+  --ytp-green-dark:#0B5C46;   /* primary hover/active text-safe shade */
+  --ytp-ink:#12212E;          /* dark, single documented use below */
+  --ytp-chip-border:#B9CDC4;  /* secondary border */
+  --ytp-btn-h:44px;
+  --ytp-btn-radius:8px;
+  --ytp-chip-h:32px;
+}
+
+/* --------------------------------------------------------------------------
+   1. BUTTONS. Three styles only: primary, secondary, dark.
+   DARK, THE ONE DOCUMENTED USE: the header account control only
+   (.hsignin: the Sign in button and the signed-in account menu trigger).
+   Nothing else on the site may use the dark style. Every conversion action
+   (call, quote, save, submit, claim) is primary or secondary, never dark.
+   -------------------------------------------------------------------------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:var(--ytp-btn-h);min-height:var(--ytp-btn-h);
+  padding:0 18px;border-radius:var(--ytp-btn-radius);
+  font:inherit;font-size:15px;font-weight:700;line-height:1;
+  white-space:nowrap;flex-shrink:0;cursor:pointer;text-decoration:none;
+  box-sizing:border-box;
+}
+.btn-primary{background:var(--ytp-green);color:#fff;border:1px solid var(--ytp-green)}
+.btn-primary:hover{background:var(--ytp-green-dark);border-color:var(--ytp-green-dark)}
+.btn-secondary{background:#fff;color:var(--ytp-green);border:1px solid var(--ytp-chip-border)}
+.btn-secondary:hover{background:#E8F3EE}
+.btn-dark{background:var(--ytp-ink);color:#fff;border:1px solid var(--ytp-ink)}
+.btn-dark:hover{background:#1D3448}
+.btn:focus-visible{outline:2px solid var(--ytp-ink);outline-offset:2px}
+.btn[disabled],.btn.disabled{opacity:.55;cursor:not-allowed;pointer-events:none}
+
+/* Legacy class remapping: every existing button class becomes the system.
+   This is what lets pre-rendered static pages inherit the system with no
+   regeneration. Once templates emit .btn classes directly, these remaps
+   can be dropped one by one. */
+.tel,.rtel,.claimbtn,.hclaim,.savebtn,.pillbtn,.match button,.matchbtn,
+.feat .btnrow a,.reviews button[type="submit"],.qaform button[type="submit"],
+.acctform button,.respbox button,.ytp-collapse-btn,.ordbtn,.helpbtn,
+.managebar .mbtn,.actbar57>a,.actbar57>button,.sortbtn,.telbtn57{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:var(--ytp-btn-h);min-height:var(--ytp-btn-h);
+  padding:0 18px;border-radius:var(--ytp-btn-radius);
+  font-size:15px;font-weight:700;line-height:1;
+  white-space:nowrap;flex-shrink:0;box-sizing:border-box;
+}
+/* Primary group. Includes, per Robert Nov 29: the header Claim your
+   business link (.hclaim, already green at line 30, gains system geometry),
+   the listing claim button (.claimbtn, dark at line 23 today), the quote
+   link on cards (.rtel, green at line 118 today, gains system geometry),
+   and the account/dashboard form submits (.acctform/.respbox, dark at
+   line 180 today). */
+.tel,.match button,.matchbtn,.feat .btnrow a,
+.reviews button[type="submit"],.qaform button[type="submit"],
+.claimbtn,.hclaim,.acctform button,.respbox button,
+.ract57 .rtel:not(.dir76){
+  background:var(--ytp-green);color:#fff;border:1px solid var(--ytp-green);
+}
+/* Secondary group. Includes the card phone button (.telbtn57, already
+   white/green at line 637 today) and Get Directions (.rtel.dir76). */
+.savebtn,.pillbtn,.feat .btnrow a.alt,.ytp-collapse-btn,.ordbtn,.helpbtn,
+.managebar .mbtn,.actbar57>a,.actbar57>button,.sortbtn,
+.telbtn57,.ract57 .rtel.dir76{
+  background:#fff;color:var(--ytp-green);border:1px solid var(--ytp-chip-border);
+}
+.savebtn.saved,.helpbtn.on{background:var(--ytp-green);color:#fff;border-color:var(--ytp-green)}
+/* Dark group: header account control ONLY (see note above). This replaces
+   the borderless text-style Sign in on current main (line 199). */
+.hsignin{background:var(--ytp-ink);color:#fff;border:1px solid var(--ytp-ink)}
+.hsignin:hover{background:#1D3448;text-decoration:none}
+
+/* --------------------------------------------------------------------------
+   2. CHIPS AND PILLS. One style for filters, tags, town chips, category
+   pills, slideshow controls. Radius 999px, 13px/600, height 32px.
+   (Legacy radii 6, 16 and 20px are gone.)
+   -------------------------------------------------------------------------- */
+.chip,.pill,.fbtn,.ppbtn,.slide-dot,.slide-arrow{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:var(--ytp-chip-h);min-height:var(--ytp-chip-h);
+  padding:0 13px;border-radius:999px;
+  font-size:13px;font-weight:600;line-height:1;white-space:nowrap;
+  background:#fff;color:var(--ytp-ink);border:1px solid var(--ytp-chip-border);
+  cursor:pointer;text-decoration:none;box-sizing:border-box;flex-shrink:0;
+}
+.chip.active,.fbtn.active,.chip[aria-pressed="true"]{
+  background:var(--ytp-green);color:#fff;border-color:var(--ytp-green);
+}
+/* Slideshow controls on home use the chip style (spec item 6). */
+.ppbtn{width:32px;padding:0;border-radius:999px;background:#fff}
+.ppbtn svg{width:12px;height:12px;fill:var(--ytp-ink)}
+.slide-dot{width:32px;padding:0}
+.slide-dot.on{background:var(--ytp-green);border-color:var(--ytp-green)}
+
+/* --------------------------------------------------------------------------
+   3. SEARCH. One component on every page, home included.
+   Current-main components covered:
+   - Header search: form.hsearch57 with .fld57 fields and submit .hgo57
+     (today: 48px bar, glyph &#9906; at 19px, radius 0 7px 7px 0). The
+     glyph-to-SVG + "Search" word change is a markup change (see
+     RENDERER-AND-JS-PATCHES.md); the rules below style the SVG and the
+     span the moment the markup lands, and normalize the button today.
+   - In-page search: .hsearch / .fld57 forms.
+   The clear (x) is one style everywhere (.clearx62, injected by ytp.js).
+   -------------------------------------------------------------------------- */
+.hsearch,.fld57{display:flex;gap:0;align-items:stretch}
+.hsearch .fld,.fld57 .fld{position:relative;flex:1 1 auto;display:flex}
+.hsearch input[type="text"],.fld57 input[type="text"]{
+  flex:1 1 auto;height:var(--ytp-btn-h);border:1px solid var(--ytp-chip-border);
+  border-radius:var(--ytp-btn-radius) 0 0 var(--ytp-btn-radius);
+  padding:0 38px 0 14px;font-size:15px;font-family:inherit;box-sizing:border-box;
+}
+.hsearch button,.fld57 button[type="submit"],.ytp-search-go{
+  border-radius:0 var(--ytp-btn-radius) var(--ytp-btn-radius) 0;
+  margin-left:-1px;
+}
+.hgo57{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--ytp-green);color:#fff;border:0;cursor:pointer;
+  font-size:15px;font-weight:700;font-family:inherit;
+  border-radius:0 var(--ytp-btn-radius) var(--ytp-btn-radius) 0;
+  padding:0 18px;flex-shrink:0;white-space:nowrap;
+}
+/* No fill override: the current renderer magnifier is stroke-based
+   (circle/line with stroke #fff, fill none); a CSS fill would break it. */
+.hgo57 svg{width:20px;height:20px;flex-shrink:0;display:block}
+.ytp-search-go svg{width:17px;height:17px;flex-shrink:0}
+.clearx62{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:26px;height:26px;border-radius:999px;border:0;padding:0;
+  background:#E8F3EE;color:var(--ytp-green);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.clearx62 svg{width:11px;height:11px;fill:var(--ytp-green)}
+.clearx62:hover{background:#D8EAE0}
+@media (max-width:599px){
+  .hgo57 span,.ytp-search-go span{display:none}
+  .hgo57{padding:0 14px}
+  .ytp-search-go{padding:0 14px}
+  /* stacked in-page search keeps one radius per element when it wraps */
+  .hsearch{flex-wrap:wrap}
+  .hsearch .fld{flex:1 1 100%}
+  .hsearch input[type="text"]{border-radius:var(--ytp-btn-radius)}
+  .hsearch button{border-radius:var(--ytp-btn-radius);margin:8px 0 0;width:100%}
+}
+
+/* --------------------------------------------------------------------------
+   4. RESULT CARDS. Buttons never shrink and never cut text.
+   Current-main markup (renderer catCard + static search cardHTML):
+     <article class="result-card"> ...
+       <div class="rlinks ract57 srch-act">
+         <a class="telbtn57" href="tel:...">phone</a>          (SECONDARY)
+         <a class="rtel dir76" href="maps">Get Directions</a>  (secondary)
+         <a class="rtel" href="/path/?src=card#match">CTA</a>  (PRIMARY)
+         <a href="/path/">View Name</a>                        (removed)
+       </div></article>
+   Per Robert Nov 29: the quote CTA is primary, the phone is secondary.
+   The legacy .srch-act rule (ytp.css line 635) truncates these buttons
+   with ellipsis; that ends here: no truncation, no shrink.
+   Forward contract for regenerated templates (Lane A section 4) stays:
+   .card-actions with .btn classes, name is the only listing link.
+   -------------------------------------------------------------------------- */
+.ract57{display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
+.srch-act .telbtn57,.srch-act .rtel{
+  flex:0 0 auto;overflow:visible;text-overflow:clip;min-width:0;
+}
+/* The renderer card's classless "View <name>" anchor is the only
+   classless link inside .ract57. Hide it until the renderer patch
+   (RENDERER-AND-JS-PATCHES.md) removes it at the source. */
+.ract57>a:not([class]){display:none}
+.card-actions{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin-top:12px}
+.card-actions .btn{min-width:0}
+.card-actions .card-save{margin-left:auto}
+@media (max-width:599px){
+  .ract57{flex-wrap:wrap}
+  .ract57 .telbtn57,.ract57 .rtel{flex:1 1 100%;width:100%}
+  .card-actions{flex-wrap:wrap}
+  .card-actions .btn{flex:1 1 100%;width:100%}
+  .card-actions .card-save{
+    flex:0 0 auto;width:44px;margin-left:0;padding:0;
+  }
+  .card-actions .card-save .save-label{display:none}
+  .card-actions .card-save svg{width:18px;height:18px}
+}
+/* Lane A's original hide rule, kept for any legacy .card markup still
+   baked into static pages. */
+.card .viewlink,.card a.cardlink-secondary{display:none}
+
+/* --------------------------------------------------------------------------
+   5. HEADER. One design on every page. The home header keeps a solid
+   background over the hero photo (no transparency, no text shadow).
+   Dropdowns never use text shadow. The phone category row is already a
+   swipe row on current main (ytp.css lines 31 and 302: overflow-x auto,
+   nowrap, scrollbar hidden); the rule below adds the right-edge fade
+   the spec asks for. PREVIEW CHECK: confirm the fade does not sit over
+   the last category's dropdown hit area (it is pointer-events:none).
+   -------------------------------------------------------------------------- */
+header.hdr57,.header-home{background:#fff}
+header.hdr57 *,.fbdrop *,.udrop *,.catnav *{text-shadow:none}
+.fbdrop,.udrop{background:#fff;box-shadow:0 10px 30px rgba(18,33,46,.16);border:1px solid #E4E0D5;border-radius:10px}
+@media (max-width:767px){
+  .catnav{position:relative}
+  .catnav::after{
+    content:"";position:absolute;top:0;right:0;bottom:0;width:28px;
+    background:linear-gradient(to right,rgba(255,255,255,0),#fff);
+    pointer-events:none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. CLAIM FORM. The picked business stays locked; the pick-another
+   control clears it (markup and JS in RENDERER-AND-JS-PATCHES.md).
+   Disabled verification method cards: current main marks them
+   .vmethod.off and fades them with opacity .55 (ytp.css line 248),
+   which fails WCAG AA. The treatment below uses text #33413A on
+   #EDF1EE (about 9 to 1), border #7E938A, no opacity fade.
+   -------------------------------------------------------------------------- */
+.claim-picked{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:#E8F3EE;border:1px solid var(--ytp-chip-border);
+  border-radius:var(--ytp-btn-radius);padding:10px 14px;
+}
+.claim-pickanother{
+  background:none;border:0;padding:0;cursor:pointer;font:inherit;
+  color:var(--ytp-green);font-weight:700;font-size:14px;
+  text-decoration:underline;white-space:nowrap;flex-shrink:0;
+}
+.vmethod.off{
+  background:#EDF1EE;color:#33413A;border:1px solid #7E938A;opacity:1;cursor:not-allowed;
+}
+.vmethod.off *{color:#33413A}
+.method-card[disabled],.method-card.disabled,.method-card[aria-disabled="true"]{
+  background:#EDF1EE;color:#33413A;border:1px solid #7E938A;opacity:1;cursor:not-allowed;
+}
+.method-card[disabled] *,.method-card.disabled *{color:#33413A}
+
+/* --------------------------------------------------------------------------
+   7. TOOLS PAGES: no rules here, on purpose. Verified on current main:
+   tools/index.html and all 6 tool subpages do NOT load assets/ytp.css
+   (no stylesheet link at all); each carries its own full <style> block
+   with its own .btn system (pine #174736 primary at 16.5px/48px, gold
+   .btn-claim #e9a13b at 17px). Nothing appended to ytp.css can reach
+   them. The fix is a per-page edit, specified exactly in INTEGRATION.md.
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   8. HARD RULES the audit checks: nothing in this system may shrink a
+   button below its text, and no page gets sideways scroll from buttons.
+   -------------------------------------------------------------------------- */
+.btn,.chip{max-width:100%}
+.card,.result-card,.bizcard57{overflow-wrap:break-word}
+
+/* ==========================================================================
+   Lane U-01-Solo addendum (2026-11-29): Robert's Nov 29 ruling, GREEN
+   selected states. Dark is Sign in only, so the two remaining dark
+   surfaces Lane M left untouched go green: the .managebar bar (legacy
+   ytp.css line 365, background #12212e) and the .biznav selected button
+   (legacy line 258, background #12212e). Nothing else changes.
+   ========================================================================== */
+.managebar{background:var(--ytp-green)}
+.biznav button.on{background:var(--ytp-green);color:#fff}

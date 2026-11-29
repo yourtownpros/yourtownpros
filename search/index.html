@@ -653,7 +653,7 @@ function srchSummary(res, label, town, st) {
   function cardHTML(p, n) {
     var r = p.row, feat = isFeat(p);
     var rate = "";
-    if (r.rating != null) {
+    if (r.rating != null && r.rsrc !== "Birdeye") {
       var rt = parseFloat(r.rating);
       rate = '<div class="rrow57"><span class="rstars57">' +
         starsHTML(rt) + '</span><span class="rmeta57"><strong>' +
@@ -661,7 +661,7 @@ function srchSummary(res, label, town, st) {
         (parseInt(r.reviews, 10) || 0) + ' reviews) ' +
         '<span class="gsrc">' + esc(r.rsrc) +
         " rating</span></span></div>"; }
-    else if (r.reviews) {
+    else if (r.reviews && r.rsrc !== "Birdeye") {
       rate = '<div class="rrow57"><span class="rmeta57">' +
         r.reviews + " reviews</span></div>"; }
     return '<article class="result-card" data-slug="' +
@@ -698,7 +698,7 @@ function srchSummary(res, label, town, st) {
         var lbl = m === "quote" ? "Get Free Quote" : m === "appt" ? "Check Availability" : "Request this pro";
         return '<a class="rtel" href="' + r.url +
         '?src=card#match">' + lbl + "</a>"; })() +
-      '<a href="' + r.url + '">View ' + esc(r.name) + "</a></div>" +
+      "</div>" +
       "</div></article>"; }
   function fillOpenStates() {
     if (typeof ytpOpenNow54 !== "function") return;

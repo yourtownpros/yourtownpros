@@ -722,7 +722,7 @@ function srchSummary(res, label, town, st) {
   function iconFor(n, big) {
     return L.divIcon({ className: "ytp-pinwrap",
       html: '<div class="ytp-pin' + (big ? " big57" : "") +
-        '">' + n + "</div>",
+        (n >= 100 ? " p3" : "") + '">' + n + "</div>",
       iconSize: [26, 26], iconAnchor: [13, 13] }); }
   function renderMap(shown) {
     if (!window.L || !CURCROW) { hideMap(); return; }

@@ -1162,3 +1162,19 @@ header.hdr57 *,.fbdrop *,.udrop *,.catnav *{text-shadow:none}
    ========================================================================== */
 .managebar{background:var(--ytp-green)}
 .biznav button.on{background:var(--ytp-green);color:#fff}
+/* ==========================================================================
+   U-01 AUDIT FIXES (Claude audit, Nov 29 2026):
+   1. Sign in invisible: legacy line 486 (header.hdr57 .hsignin, color
+      #12212e) out-specified the ui-system rule at line 973, so the dark
+      button carried dark text. These rules match that specificity and
+      come later: white text on the dark button.
+   2. Map pins: numbers of 100 or more clipped inside the 26px pin; the
+      search page adds .p3 to those pins, smaller type, tighter spacing.
+   3. Mobile sort row: the sort buttons sit in one inline span inside
+      .filterbar and ran off screen at 390px; at phone widths the span
+      becomes a swipe row.
+   ========================================================================== */
+header.hdr57 .hsignin{color:#fff}
+header.hdr57 .hsignin:hover{color:#fff;background:#1D3448;text-decoration:none}
+.ytp-pin.p3{font-size:10.5px;letter-spacing:-.5px}
+@media (max-width:599px){.filterbar>span:not(.rcount){display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}.filterbar>span:not(.rcount)::-webkit-scrollbar{display:none}.filterbar .sf-sort{flex:0 0 auto;white-space:nowrap}}

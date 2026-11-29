@@ -931,11 +931,382 @@ async function negativeResponse(originRes) {
   });
 }
 
+// Item 105 Step 1: category template shell, sliced from the listing
+// TEMPLATE above (same header and footer), with absolute asset paths
+// so it resolves at the three-segment category depth.
+const CAT_HEADER = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n{{CAT_HEAD}}\n<link rel=\"stylesheet\" href=\"/assets/ytp.css?v=20261119a62\"><script src=\"/assets/ytp.js?v=20261119a62\" defer></script></head><body><a class=\"skiplink\" href=\"#main\">Skip to main content</a>\n<script>window.YTPQ=window.YTPQ||[];window.ytpOnReady=function(fn){if(window.YTPAuth&&window.YTPAuth._resolved){try{fn(window.YTPAuth)}catch(e){}}else{window.YTPQ.push(fn)}}</script>\n<header class=\"hdr57\"><div class=\"htop\"><a class=\"brand\" href=\"/\"><svg class=\"bmark\" viewBox=\"0 0 512 512\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M256 36c-82 0-148 66-148 148 0 104 148 292 148 292s148-188 148-292c0-82-66-148-148-148z\" fill=\"#0e7a5f\"/><circle cx=\"256\" cy=\"184\" r=\"84\" fill=\"#ffffff\"/><path d=\"M196 184 L238 228 L322 134\" fill=\"none\" stroke=\"#0e7a5f\" stroke-width=\"34\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>YourTown<span>Pros</span></a><form class=\"hsearch57\" id=\"ytp-hform57\" role=\"search\" action=\"/search/\" method=\"get\"><div class=\"fld57\"><input id=\"ytp-q57\" name=\"q\" type=\"text\" placeholder=\"Plumbers, hair salons, auto repair...\" autocomplete=\"off\" aria-label=\"What are you looking for\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"sug-q57\" aria-autocomplete=\"list\" aria-haspopup=\"listbox\"><div class=\"sug\" id=\"sug-q57\" role=\"listbox\"></div></div><div class=\"fld57\"><input id=\"ytp-w57\" name=\"city\" type=\"text\" placeholder=\"City\" autocomplete=\"off\" aria-label=\"Where\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"sug-w57\" aria-autocomplete=\"list\" aria-haspopup=\"listbox\"><div class=\"sug\" id=\"sug-w57\" role=\"listbox\"></div></div><button type=\"submit\" class=\"hgo57\" aria-label=\"Search\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.4\"/><line x1=\"15.3\" y1=\"15.3\" x2=\"21\" y2=\"21\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\"/></svg></button></form><div class=\"hright\"><div class=\"fbmenu\"><button type=\"button\" class=\"fbbtn\" aria-haspopup=\"true\" aria-expanded=\"false\">For Business <span class=\"car\">&#9662;</span></button><div class=\"fbdrop\" role=\"menu\"><a role=\"menuitem\" href=\"/claim/\">Claim your business</a><a role=\"menuitem\" href=\"/for-business/#featured\">Get featured: booking + top placement</a><a role=\"menuitem\" href=\"/for-business/#matching\">Get matched customers</a><a role=\"menuitem\" href=\"/for-business/\">How YourTownPros works</a><a role=\"menuitem\" href=\"/add-business/\">Add a business</a></div></div><a class=\"hwrite\" href=\"#reviews\">Write a Review</a><span class=\"authzone\"><button type=\"button\" class=\"hsignin\" id=\"ytp-signin\">Sign in</button><span class=\"umenu\" id=\"ytp-umenu\" hidden><button type=\"button\" class=\"hsignin\" id=\"ytp-ubtn\" aria-haspopup=\"true\" aria-expanded=\"false\"></button><span class=\"udrop\"><a href=\"/account/\">My account</a><a href=\"/business/\" id=\"ytp-biz-link\" hidden>Business dashboard</a><a href=\"/account/#saved\">Saved pros</a><button type=\"button\" id=\"ytp-signout\">Sign out</button></span></span></span><a class=\"hclaim\" href=\"/claim/\">Claim your business</a></div></div><nav class=\"catnav\" aria-label=\"Categories\"><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">Food &amp; Cafes <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/bakeries-and-cafes/\"><span class=\"navic57\">&#9749;</span>Bakeries &amp; Cafes</a></div></div><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">Home &amp; Garden <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/plumbers/\"><span class=\"navic57\">&#9874;</span>Plumbers</a><a href=\"/electricians/\"><span class=\"navic57\">&#9889;</span>Electricians</a><a href=\"/hvac/\"><span class=\"navic57\">&#10052;</span>HVAC</a><a href=\"/roofing/\"><span class=\"navic57\">&#9650;</span>Roofing</a><a href=\"/painting/\"><span class=\"navic57\">&#9632;</span>Painters</a><a href=\"/lawn-and-landscaping/\"><span class=\"navic57\">&#10048;</span>Lawn &amp; Landscaping</a><a href=\"/handyman/\"><span class=\"navic57\">&#9874;</span>Handyman</a><a href=\"/locksmiths/\"><span class=\"navic57\">&#9919;</span>Locksmiths</a><a href=\"/cleaners/\"><span class=\"navic57\">&#10024;</span>Cleaners &amp; Laundry</a><a href=\"/florists/\"><span class=\"navic57\">&#9880;</span>Florists</a></div></div><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">Auto Services <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/auto-repair/\"><span class=\"navic57\">&#9881;</span>Auto Repair</a><a href=\"/towing/\"><span class=\"navic57\">&#10148;</span>Towing</a><a href=\"/auto-glass/\"><span class=\"navic57\">&#9635;</span>Auto Glass</a></div></div><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">Health &amp; Beauty <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/hair-salons/\"><span class=\"navic57\">&#9986;</span>Hair Salons</a><a href=\"/barbers/\"><span class=\"navic57\">&#9776;</span>Barbers</a><a href=\"/nails/\"><span class=\"navic57\">&#10023;</span>Nail Salons</a><a href=\"/med-spas/\"><span class=\"navic57\">&#10038;</span>Med Spas</a><a href=\"/spas/\"><span class=\"navic57\">&#10047;</span>Spas</a><a href=\"/massage/\"><span class=\"navic57\">&#10049;</span>Massage</a><a href=\"/tanning/\"><span class=\"navic57\">&#9728;</span>Tanning Salons</a><a href=\"/fitness/\"><span class=\"navic57\">&#10025;</span>Fitness</a></div></div><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">Local Shops &amp; Studios <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/dance-studios/\"><span class=\"navic57\">&#9835;</span>Dance Studios</a><a href=\"/bookstores/\"><span class=\"navic57\">&#10087;</span>Bookstores</a><a href=\"/jewelry/\"><span class=\"navic57\">&#9733;</span>Jewelry</a></div></div><div class=\"cnav-item\"><button type=\"button\" class=\"cnav-btn\" aria-haspopup=\"true\" aria-expanded=\"false\">More <span class=\"car\">&#9662;</span></button><div class=\"cnav-drop navpanel57\"><a href=\"/pet-grooming/\"><span class=\"navic57\">&#128062;</span>Pet Grooming</a><a href=\"/pet-boarding/\"><span class=\"navic57\">&#8962;</span>Pet Boarding &amp; Daycare</a><a href=\"/veterinary/\"><span class=\"navic57\">&#10010;</span>Veterinary</a><a href=\"/tattoo/\"><span class=\"navic57\">&#10022;</span>Tattoo</a><a href=\"/chiropractors/\"><span class=\"navic57\">&#8226;</span>Chiropractors</a><a href=\"/dentists/\"><span class=\"navic57\">&#8226;</span>Dentists</a><a href=\"/optometrists/\"><span class=\"navic57\">&#8226;</span>Optometrists</a><a href=\"/flooring/\"><span class=\"navic57\">&#8226;</span>Flooring</a><a href=\"/tree-service/\"><span class=\"navic57\">&#8226;</span>Tree Service</a><a href=\"/pest-control/\"><span class=\"navic57\">&#8226;</span>Pest Control</a><a href=\"/pawn-shops/\"><span class=\"navic57\">&#8226;</span>Pawn Shops</a><a href=\"/movers/\"><span class=\"navic57\">&#8226;</span>Movers</a><a href=\"/bars/\"><span class=\"navic57\">&#8226;</span>Bars and Nightlife</a><a href=\"/photographers/\"><span class=\"navic57\">&#8226;</span>Photographers</a></div></div></nav></header>";
+const CAT_FOOTER = "<footer><div class=\"foot57\"><div class=\"fcol\"><h2>About</h2><span class=\"fbrand\">YourTown<span>Pros</span></span><p>YourTownPros is a local directory. Listings show publicly available business information. Featured placements are labeled Sponsored.</p><a href=\"/\">Home</a><a href=\"/account/\">My account</a><a href=\"/about/\">About YourTownPros</a><a href=\"/contact/\">Contact</a></div><div class=\"fcol\"><h2>Discover</h2><a href=\"/plumbers/\">Plumbers</a><a href=\"/hair-salons/\">Hair Salons</a><a href=\"/auto-repair/\">Auto Repair</a><a href=\"/pet-grooming/\">Pet Grooming</a><a href=\"/electricians/\">Electricians</a><a href=\"/cleaners/\">Cleaners &amp; Laundry</a></div><div class=\"fcol\"><h2>For Business</h2><a href=\"/claim/\">Claim your business</a><a href=\"/for-business/\">How YourTownPros works</a><a href=\"/for-business/#featured\">Get featured</a><a href=\"/add-business/\">Add a business</a><a href=\"/business/\">Business dashboard</a></div><div class=\"fcol\"><h2>Legal</h2><a href=\"/privacy/\">Privacy Policy</a><a href=\"/terms/\">Terms of Service</a><a href=\"/copyright/\">Copyright Policy</a><a href=\"/accessibility/\">Accessibility</a><a href=\"/how-we-source-data/\">How we source data</a><a href=\"/ratings-sources/\">Ratings sources</a><a href=\"/how-pros-rank/\">How pros rank</a></div></div><div class=\"footbase57\">&copy; 2026 YourTownPros. Listings are built from publicly available sources; businesses can claim a listing free to request corrections.</div></footer>\n<script src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js\"></script><script src=\"https://challenges.cloudflare.com/turnstile/v0/api.js\" async defer></script><script async src=\"https://www.googletagmanager.com/gtm.js?id=G-N3X91JV46L\"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());</script><script data-goatcounter=\"https://yourtownpros.goatcounter.com/count\" async src=\"//gc.zgo.at/count.js\"></script></body></html>";
+const CATEGORY_TEMPLATE = CAT_HEADER + "\n{{CAT_MAIN}}\n" + CAT_FOOTER;
+
+// ---- Item 105 Step 1 (preview branch preview-item105 only): D1-rendered
+// category pages in the /search/ layout for five gated Colorado hubs.
+// The gate is a hard allowlist: any other category path keeps the existing
+// pass-through to the static origin, so this branch cannot shadow a live
+// static page outside the five hubs. Fail open everywhere: a missing
+// trade, town, category_towns row, or listing set returns null and the
+// caller serves the static page. No aggregateRating is emitted anywhere
+// in this section; ratings print on cards only, labeled with their true
+// source, and Birdeye-sourced ratings are not displayed at all (item 85
+// amendment, Nov 28 2026). openingHours never appears here; hours facts
+// in the facts block come only from rows whose hours_json parses as a
+// full week through parseHours, the same rule the listing renderer uses.
+const CATEGORY_PATH = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/;
+const CATEGORY_GATE = new Set([
+  "plumbers/colorado/denver",
+  "hvac/colorado/denver",
+  "electricians/colorado/denver",
+  "bakeries-and-cafes/colorado/boulder",
+  "lawn-and-landscaping/colorado/denver",
+]);
+const CAT_GLYPHS = { "bakeries-and-cafes": "☕", "plumbers": "⚒", "electricians": "⚡", "hvac": "❄", "roofing": "▲", "painting": "■", "lawn-and-landscaping": "❀", "handyman": "⚒", "locksmiths": "⚿", "cleaners": "✨", "florists": "⚘", "auto-repair": "⚙", "towing": "➤", "auto-glass": "▣", "hair-salons": "✂", "barbers": "☰", "nails": "✧", "med-spas": "✶", "spas": "✿", "massage": "❁", "tanning": "☀", "fitness": "✩", "dance-studios": "♫", "bookstores": "❧", "jewelry": "★", "pet-grooming": "🐾", "pet-boarding": "⌂", "veterinary": "✚", "tattoo": "✦" };
+const CAT_STAR = "M12 2.5l2.95 6.36 6.95.72-5.18 4.66 1.4 6.83L12 17.6l-6.12 3.47 1.4-6.83L2.1 9.58l6.95-.72z";
+
+function svgStars(r) {
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    const pct = Math.max(0, Math.min(100, Math.round((r - i) * 100)));
+    out += `<span class="rstar57"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CAT_STAR}" fill="#e9e2d2"/></svg>` +
+      `<span class="rstarfg57" style="width:${pct}%"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CAT_STAR}" fill="#96690a"/></svg></span></span>`;
+  }
+  return out;
+}
+
+// A rating prints only when it exists and its source is not Birdeye.
+function catShowRating(x) {
+  return x.rating != null && String(x.rating_source || "Google") !== "Birdeye";
+}
+
+function catDistMi(x, town) {
+  if (x.lat == null || x.lng == null || town.lat == null || town.lng == null) return null;
+  return havMi([town.lat, town.lng], [x.lat, x.lng]);
+}
+
+function catCard(x, n, town, t) {
+  const show = catShowRating(x);
+  const dist = catDistMi(x, town);
+  const pinned = x.pin_source === "pin" && dist != null;
+  const mode = ctaMode(x.trade_slug);
+  let c = `<article class="result-card" data-rating="${show ? x.rating : ""}" data-reviews="${x.review_count || 0}" data-slug="${escAttr(x.path)}" data-web="${x.website ? 1 : 0}" data-hours="${x.hours_json ? 1 : 0}" data-dist="${dist != null ? dist.toFixed(1) : ""}" data-pin="${pinned ? 1 : 0}">`;
+  c += `<div class="sicon57" aria-hidden="true">${CAT_GLYPHS[x.trade_slug] || "⌖"}</div><div class="pbody">`;
+  c += `<h2><span class="rnum">${n}.</span> <a href="/${x.path}/">${esc(x.name)}</a></h2>`;
+  const attrs = (() => { try { return JSON.parse(x.attrs_json || "[]"); } catch { return []; } })();
+  if (Array.isArray(attrs) && attrs.includes("Family-owned")) c += `<div class="badges52"><span class="badg52">Family-Owned</span></div>`;
+  if (show) {
+    c += `<div class="rrow57"><span class="rstars57">${svgStars(x.rating)}</span><span class="rmeta57"><strong>${Number(x.rating).toFixed(1)}</strong> (${x.review_count || 0} reviews) <span class="gsrc">${esc(x.rating_source || "Google")} rating</span></span></div>`;
+  } else if (x.review_count) {
+    c += `<div class="rrow57"><span class="rmeta57">${x.review_count} reviews</span></div>`;
+  }
+  c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
+  c += `<div class="meta">${pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`}</div>`;
+  c += `<div class="rlinks ract57 srch-act">`;
+  if (x.phone) {
+    const pl = (x.trade_slug === "towing" || x.trade_slug === "locksmiths") ? "Call Now " : "";
+    c += `<a class="telbtn57" href="tel:${String(x.phone).replace(/[^0-9]/g, "")}">${pl}${esc(x.phone)}</a> `;
+  }
+  if (mode === "walkin") {
+    if (pinned) c += `<a class="rtel dir76" data-dir76 target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}">Get Directions</a>`;
+  } else {
+    const lbl = mode === "quote" ? "Get Free Quote" : mode === "appt" ? "Check Availability" : "Request this pro";
+    c += `<a class="rtel" href="/${x.path}/?src=card#match">${lbl}</a>`;
+  }
+  c += `<a href="/${x.path}/">View ${esc(x.name)}</a></div>`;
+  c += `</div></article>`;
+  return c;
+}
+
+// Facts from parsed full weeks only (parseHours rule). Returns counts of
+// listed businesses open Sunday, open past 8 PM, and open 24 hours.
+function catHoursFacts(rows) {
+  let weeks = 0, sun = 0, late = 0, h24 = 0;
+  for (const x of rows) {
+    if (!x.hours_json) continue;
+    let items = null;
+    try { items = JSON.parse(x.hours_json); } catch { items = null; }
+    if (!Array.isArray(items)) continue;
+    const week = parseHours(items);
+    if (!week) continue;
+    weeks++;
+    if (!week[6].toLowerCase().startsWith("closed")) sun++;
+    let isLate = false, is24 = false;
+    for (const span of week) {
+      const s = span.toLowerCase();
+      if (s.startsWith("open 24")) { is24 = true; isLate = true; continue; }
+      if (s.startsWith("closed")) continue;
+      const spec = openingHoursSpec([span, span, span, span, span, span, span]);
+      if (spec && spec.length && spec[0].closes >= "20:00") isLate = true;
+    }
+    if (isLate) late++;
+    if (is24) h24++;
+  }
+  return { weeks, sun, late, h24 };
+}
+
+async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
+  const t = await db.prepare("SELECT * FROM trades WHERE trade_slug = ?").bind(tradeSlug).first();
+  if (!t) return null;
+  const town = await db.prepare("SELECT * FROM towns WHERE state_slug = ? AND city_slug = ?").bind(stateSlug, citySlug).first();
+  if (!town) return null;
+  const stRow = await db.prepare("SELECT * FROM states WHERE state = ?").bind(town.state).first();
+  const stName = stRow ? stRow.name : stateSlug;
+  const cat = await db.prepare("SELECT 1 AS ok FROM category_towns WHERE trade_slug = ? AND state_slug = ? AND city_slug = ?")
+    .bind(tradeSlug, stateSlug, citySlug).first();
+  if (!cat) return null;
+  const res = await db.prepare(
+    "SELECT * FROM listings WHERE trade_slug = ? AND state = ? AND city_slug = ? " +
+    "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC")
+    .bind(tradeSlug, town.state, citySlug).all();
+  const holdSet = await leadHold(db);
+  const rows = (res.results || []).filter((x) => !holdSet.has(x.path));
+  if (!rows.length) return null;
+
+  const nearRes = await db.prepare(
+    "SELECT ct.city_slug, tw.city, tw.lat, tw.lng FROM category_towns ct " +
+    "JOIN towns tw ON tw.state_slug = ct.state_slug AND tw.city_slug = ct.city_slug " +
+    "WHERE ct.trade_slug = ? AND ct.state_slug = ? AND ct.city_slug != ?")
+    .bind(tradeSlug, stateSlug, citySlug).all();
+  const near = (nearRes.results || [])
+    .map((r) => [catDistMi(r, town), r])
+    .filter(([d]) => d != null)
+    .sort((a, b) => a[0] - b[0]);
+  const sibRes = await db.prepare(
+    "SELECT ct.trade_slug, tr.label FROM category_towns ct JOIN trades tr ON tr.trade_slug = ct.trade_slug " +
+    "WHERE ct.state_slug = ? AND ct.city_slug = ? AND ct.trade_slug != ? ORDER BY tr.label")
+    .bind(stateSlug, citySlug, tradeSlug).all();
+  const sibs = sibRes.results || [];
+
+  const city = town.city, st = town.state;
+  const n = rows.length;
+  const ratedRows = rows.filter(catShowRating);
+  const withWeb = rows.filter((x) => x.website).length;
+  const hf = catHoursFacts(rows);
+  const top = [...ratedRows].sort((a, b) => (b.review_count || 0) - (a.review_count || 0) || (b.rating || 0) - (a.rating || 0)).slice(0, 2);
+
+  const facts = [`<p><strong>${n} ${esc(t.phrase || t.label.toLowerCase())}</strong> listed in ${esc(city)}, ${st}.</p>`];
+  if (hf.weeks) facts.push(`<p>Of the ${hf.weeks} here with published hours: ${hf.sun} open Sunday · ${hf.late} open past 8 PM · ${hf.h24} open 24 hours.</p>`);
+  if (top.length) {
+    facts.push(`<p>Top-rated: ${top.map((x) => `<a href="/${x.path}/">${esc(x.name)}</a>, ★ ${Number(x.rating).toFixed(1)} ${esc(x.rating_source || "Google")} rating · ${x.review_count || 0} ${esc(x.rating_source || "Google")} reviews`).join("; ")}.</p>`);
+  }
+  if (near.length) {
+    facts.push(`<p>${esc(t.label)} are also listed in ${near.slice(0, 3).map(([d, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(r.city)}</a> (${Math.round(d)} mi)`).join(", ")}.</p>`);
+  }
+
+  const cards = rows.map((x, i) => catCard(x, i + 1, town, t)).join("");
+  const pins = rows
+    .filter((x) => x.pin_source === "pin" && x.lat != null && x.lng != null)
+    .map((x) => ({ lat: x.lat, lng: x.lng, name: esc(x.name), url: `/${x.path}/` }));
+
+  const rail =
+    `<aside class="cat-side" aria-label="Filters"><button type="button" class="ftoggle" id="ytp-ftoggle" aria-expanded="false" aria-controls="ytp-filters">Filters <span class="car">&#9662;</span></button>` +
+    `<div class="frail" id="ytp-filters"><h2>Filters</h2>` +
+    `<div class="fgroup"><p class="flab">Rating</p><button type="button" class="fbtn filtbtn active" data-filt="0">Any rating</button><button type="button" class="fbtn filtbtn" data-filt="4">4.0+</button><button type="button" class="fbtn filtbtn" data-filt="4.5">4.5+</button></div>` +
+    `<div class="fgroup"><p class="flab">Reviews</p><label><input type="checkbox" id="revchk"> Has reviews <span class="fcount">(${rows.filter((x) => x.review_count).length})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Claimed</p><label><input type="checkbox" id="claimchk"> Claimed / Verified <span class="fcount" id="claimcount"></span></label></div>` +
+    `<div class="fgroup"><p class="flab">Website</p><label><input type="checkbox" id="webchk"> Has a website <span class="fcount">(${withWeb})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Hours</p><label><input type="checkbox" id="openchk"> Open now (hours listed) <span class="fcount">(${hf.weeks})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Distance</p><button type="button" class="fbtn distbtn57 active" data-mi="0">Any distance</button><button type="button" class="fbtn distbtn57" data-mi="2">Within 2 mi</button><button type="button" class="fbtn distbtn57" data-mi="5">Within 5 mi</button><button type="button" class="fbtn distbtn57" data-mi="10">Within 10 mi</button><p class="listed">From ${esc(city)} center, map pins only.</p></div>` +
+    `</div>` +
+    `<div class="match matchbox" id="match"><h2>Get matched</h2><p style="margin:0">Tell us the job once. Your request comes to YourTownPros first: we match you with a local pro who can take the job. Use a card's Request button instead when you want one specific pro.</p>` +
+    `<form action="https://formsubmit.co/ajax/yourtownpros@gmail.com" method="POST" id="ytp-match-form" data-match-slug="" data-match-source="category">` +
+    `<input type="hidden" name="_subject" value="Match request"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_cc" value="leads@muse.ai"><div class="hpf" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>` +
+    `<label for="m-name">Your name *</label><input id="m-name" type="text" name="name" required>` +
+    `<label for="m-phone">Your phone *</label><input id="m-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" required><p class="fine mphone-err" role="alert" hidden style="color:#b3261e;margin:4px 0 0"></p>` +
+    `<label for="m-service">What do you need?</label><input id="m-service" type="text" name="service" placeholder="${escAttr(t.service_placeholder || "Example: water heater leaking, need it replaced")}">` +
+    `<label for="m-when">When do you need it?</label><input id="m-when" type="text" name="when" placeholder="Example: this week, weekday mornings">` +
+    `<label for="m-zip">ZIP code</label><input id="m-zip" type="text" name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code">` +
+    `<div class="fine">Free for customers, and no obligation. We do not sell your number.</div>` +
+    `<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside>`;
+
+  const featOpen =
+    `<div class="feat-open" data-feat-open="1"><p class="pstars" style="margin:0">Sponsored &middot; Featured spot open</p>` +
+    `<h2>Your business could be first here</h2><p style="margin:0">The Featured spot for ${esc(t.label)} in ${esc(city)}, ${st} is open. A Featured business sits in this spot, at the top of this page, labeled Sponsored, ahead of every free listing.</p>` +
+    `<p style="margin:.6em 0 0"><a href="/for-business/?trade=${tradeSlug}&amp;city=${citySlug}"><strong>Get Featured for ${esc(city)}</strong></a></p>` +
+    `<p class="listed" style="margin:.6em 0 0">Run a business on this page? <a href="/claim/">Claim your free listing</a> to fix your details and hear about nearby work first.</p></div>`;
+
+  const sibBlock = sibs.length
+    ? `<div class="railcard"><h2>More pros in ${esc(city)}</h2><div class="nearlinks">${sibs.slice(0, 8).map((r) => `<a href="/${r.trade_slug}/${stateSlug}/${citySlug}/">${esc(r.label)} in ${esc(city)}, ${st}</a>`).join("")}</div><p><a href="/${stateSlug}/${citySlug}/">More local pros in ${esc(city)}, ${st}</a></p></div>`
+    : "";
+  const nearBlock = near.length
+    ? `<div class="railcard"><h2>${esc(t.short_name || t.label)} near ${esc(city)}</h2><div class="nearlinks">${near.slice(0, 6).map(([, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(t.label)} in ${esc(r.city)}, ${st}</a>`).join("")}</div></div>`
+    : "";
+
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${tradeSlug}/">${esc(t.label)}</a> / <a href="/${tradeSlug}/${stateSlug}/">${esc(stName)}</a> / ${esc(city)}</nav>` +
+    `<h1>Top-rated ${esc(t.label)} in ${esc(city)}, ${st}</h1>` +
+    `<section class="hubfacts catfacts">${facts.join("")}</section>` +
+    `<div class="cat-layout">${rail}<div class="cat-main">` +
+    `<div class="filterbar toolbar59"><span class="rcount" id="ytp-rcount" data-place="${escAttr(city)}, ${st}">${n} pros in ${esc(city)}, ${st}</span><span>Sort: <button type="button" class="fbtn sortbtn active" data-sort="recommended">Recommended</button> <button type="button" class="fbtn sortbtn" data-sort="rating">Rating</button> <button type="button" class="fbtn sortbtn" data-sort="reviews">Most reviewed</button> <button type="button" class="fbtn sortbtn" data-sort="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div>` +
+    `<p id="dist-note56" class="listed" hidden>Distance from ${esc(city)} center, nearest first. Listings without a map pin sort last.</p>` +
+    featOpen +
+    `<div id="results-list">${cards}</div>` +
+    `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
+    `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
+    sibBlock + nearBlock +
+    `</div><aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside></div>` +
+    `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
+    `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
+    `</main>`;
+
+  const title = `${t.label} in ${city}, ${st}: ${n} Local Options`;
+  const desc = `Compare ${n} ${t.phrase || t.label.toLowerCase()} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
+  const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/`;
+  const jsonld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://yourtownpros.com/" },
+        { "@type": "ListItem", position: 2, name: t.label, item: `https://yourtownpros.com/${tradeSlug}/` },
+        { "@type": "ListItem", position: 3, name: `${t.label} in ${city}, ${st}`, item: url },
+      ] },
+      { "@type": "ItemList", name: `Top-rated ${t.label} in ${city}, ${st}`, numberOfItems: n,
+        itemListElement: rows.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: `https://yourtownpros.com/${x.path}/` })) },
+    ],
+  };
+  const headHtml =
+    `<title>${esc(title)}</title><meta name="description" content="${escAttr(desc)}">` +
+    `<link rel="canonical" href="${url}">` +
+    `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
+    `<meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros">` +
+    `<meta property="og:title" content="${escAttr(title)}"><meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:url" content="${url}"><meta property="og:image" content="${t.og_image || ""}">` +
+    `<meta name="twitter:card" content="summary_large_image">` +
+    `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">` +
+    `<script type="application/ld+json">${pyJson(jsonld)}</script>` +
+    `<style>#results-list .srch-act{flex-wrap:wrap}#results-list .srch-act .telbtn57,#results-list .srch-act .rtel{flex:0 0 auto;overflow:visible;text-overflow:clip}#results-list .result-card h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>`;
+
+  let html = CATEGORY_TEMPLATE;
+  html = html.split("{{CAT_HEAD}}").join(headHtml);
+  html = html.split("{{CAT_MAIN}}").join(main + CAT_SCRIPTS);
+  return html;
+}
+
+// Client behavior for the server-rendered category page: filter rail,
+// sort bar, and the Leaflet pin map, mirroring the static category
+// pages (same ids and classes). Claimed badges arrive through the
+// ytpOnReady enrichment below, which marks cards data-claimed and
+// re-runs the rail through the ytp-claims-loaded event.
+const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function(){
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".result-card"));
+  var listEl = document.getElementById("results-list");
+  var state = { rating: 0, reviews: false, claimed: false, web: false, hours: false, dist: 0, sort: "recommended" };
+  function num(v, d) { var x = parseFloat(v); return isNaN(x) ? d : x; }
+  function apply() {
+    var vis = [];
+    cards.forEach(function(cd) {
+      var r = num(cd.getAttribute("data-rating"), 0), rv = num(cd.getAttribute("data-reviews"), 0);
+      var ok = (state.rating === 0 || r >= state.rating) &&
+        (!state.reviews || rv > 0) &&
+        (!state.claimed || cd.getAttribute("data-claimed") === "1") &&
+        (!state.web || cd.getAttribute("data-web") === "1") &&
+        (!state.hours || cd.getAttribute("data-hours") === "1") &&
+        (state.dist === 0 || (cd.getAttribute("data-pin") === "1" && num(cd.getAttribute("data-dist"), 1e9) <= state.dist));
+      cd.style.display = ok ? "" : "none";
+      if (ok) vis.push(cd);
+    });
+    if (state.sort === "distance") {
+      vis.sort(function(a, b) { return num(a.getAttribute("data-dist"), 1e9) - num(b.getAttribute("data-dist"), 1e9); });
+      vis.forEach(function(cd) { listEl.appendChild(cd); });
+    } else if (state.sort !== "recommended") {
+      var key = state.sort === "rating" ? "data-rating" : "data-reviews";
+      vis.sort(function(a, b) { return num(b.getAttribute(key), -1) - num(a.getAttribute(key), -1); });
+      vis.forEach(function(cd) { listEl.appendChild(cd); });
+    }
+    var note = document.getElementById("dist-note56");
+    if (note) note.hidden = state.sort !== "distance";
+    var rc = document.getElementById("ytp-rcount");
+    if (rc) rc.textContent = vis.length + (vis.length === 1 ? " pro in " : " pros in ") + (rc.getAttribute("data-place") || "");
+  }
+  function wireBtns(sel, attr, fn) {
+    var btns = document.querySelectorAll(sel);
+    btns.forEach(function(b) { b.addEventListener("click", function() {
+      btns.forEach(function(x) { x.classList.remove("active"); });
+      b.classList.add("active"); fn(parseFloat(b.getAttribute(attr)) || 0); apply();
+    }); });
+  }
+  wireBtns(".filtbtn", "data-filt", function(v) { state.rating = v; });
+  wireBtns(".distbtn57", "data-mi", function(v) { state.dist = v; });
+  document.querySelectorAll(".sortbtn").forEach(function(b) { b.addEventListener("click", function() {
+    document.querySelectorAll(".sortbtn").forEach(function(x) { x.classList.remove("active"); });
+    b.classList.add("active"); state.sort = b.getAttribute("data-sort"); apply();
+  }); });
+  [["revchk", "reviews"], ["claimchk", "claimed"], ["webchk", "web"], ["openchk", "hours"]].forEach(function(pair) {
+    var el = document.getElementById(pair[0]);
+    if (el) el.addEventListener("change", function() { state[pair[1]] = el.checked; apply(); });
+  });
+  var ft = document.getElementById("ytp-ftoggle");
+  if (ft) ft.addEventListener("click", function() {
+    var rail = document.getElementById("ytp-filters");
+    var open = rail.classList.toggle("open");
+    ft.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("ytp-claims-loaded", apply);
+  var mapEl = document.getElementById("ytp-map");
+  if (mapEl && window.L) {
+    var pins = [], center = null;
+    try { pins = JSON.parse(document.getElementById("ytp-catpins").textContent); } catch (e) {}
+    try { center = JSON.parse(document.getElementById("ytp-catcenter").textContent); } catch (e) {}
+    var phoneMap = window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+    var map = L.map(mapEl, phoneMap ? { scrollWheelZoom: false, dragging: false } : { scrollWheelZoom: false });
+    if (phoneMap) mapEl.addEventListener("click", function() { if (map.dragging && !map.dragging.enabled()) map.dragging.enable(); });
+    mapEl.addEventListener("click", function() { if (map.scrollWheelZoom && !map.scrollWheelZoom.enabled()) map.scrollWheelZoom.enable(); });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+    var pts = [];
+    pins.forEach(function(p) {
+      L.marker([p.lat, p.lng]).addTo(map).bindPopup('<a href="' + p.url + '">' + p.name + "</a>", { maxWidth: 280 });
+      pts.push([p.lat, p.lng]);
+    });
+    if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 15 });
+    else if (center && typeof center.lat === "number") { map.setView([center.lat, center.lng], 12); L.marker([center.lat, center.lng]).addTo(map).bindPopup(center.city + ", " + center.state, { maxWidth: 280 }); }
+  }
+})();
+</script>
+<script>
+ytpOnReady(function(A){
+  if (!A.sb) return;
+  var cards = document.querySelectorAll(".result-card[data-slug]");
+  if (!cards.length) return;
+  var slugs = [], seen = {};
+  for (var i = 0; i < cards.length; i++) { var s = cards[i].getAttribute("data-slug"); if (s && !seen[s]) { seen[s] = 1; slugs.push(s); } }
+  A.sb.from("claimed_listings").select("business_slug").in("business_slug", slugs).then(function(r){
+    if (!r || r.error || !r.data || !r.data.length) return;
+    var claimed = {};
+    for (var j = 0; j < r.data.length; j++) claimed[r.data[j].business_slug] = 1;
+    for (var k = 0; k < cards.length; k++) {
+      if (!claimed[cards[k].getAttribute("data-slug")]) continue;
+      cards[k].setAttribute("data-claimed", "1");
+      if (cards[k].querySelector(".cbadge")) continue;
+      var h2 = cards[k].querySelector("h2");
+      if (!h2) continue;
+      var b = document.createElement("span");
+      b.className = "cbadge"; b.textContent = "✓ Claimed";
+      h2.parentNode.insertBefore(b, h2.nextSibling);
+    }
+    var cc = document.getElementById("claimcount");
+    if (cc) { var cn = 0; for (var k2 = 0; k2 < cards.length; k2++) if (cards[k2].getAttribute("data-claimed") === "1") cn++; if (cn) cc.textContent = "(" + cn + ")"; }
+    document.dispatchEvent(new Event("ytp-claims-loaded"));
+  }).catch(function(){});
+});
+</script>`;
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const m = LISTING_PATH.exec(url.pathname);
-    if (!m) return fetch(request); // not listing-shaped: static origin serves it
+    if (!m) {
+      // Item 105 Step 1: gated category paths render from D1; anything
+      // else keeps the static pass-through. Fail open to the static
+      // page on any render fault or empty result.
+      const cm = CATEGORY_PATH.exec(url.pathname);
+      if (cm && CATEGORY_GATE.has(`${cm[1]}/${cm[2]}/${cm[3]}`)) {
+        try {
+          const catHtml = await renderCategory(env.DB, cm[1], cm[2], cm[3]);
+          if (catHtml !== null) return new Response(catHtml, { headers: PAGE_HEADERS });
+        } catch { /* fall through to the static page */ }
+      }
+      return fetch(request); // not listing-shaped: static origin serves it
+    }
     const path = `${m[1]}/${m[2]}`;
 
     // Cache check first (design section 2.2), ahead of the redirect lookup

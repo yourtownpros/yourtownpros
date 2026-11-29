@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ship 1 route tests (preview only)</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+<style>body{font-family:system-ui,sans-serif;margin:24px;max-width:760px}pre{background:#0e1622;color:#d7e3f0;padding:16px;border-radius:8px;white-space:pre-wrap}button{padding:10px 18px;font-size:15px;border-radius:8px;cursor:pointer}</style>
+</head>
+<body>
+<h1>Ship 1 route tests</h1>
+<p id="who">Checking session...</p>
+<div id="ts"></div>
+<p><button id="run" type="button">Run T6 to T9</button></p>
+<pre id="out">Results will appear here.</pre>
+<script>
+var sb = window.supabase.createClient("https://klbgkidcdrlqsvrgfafv.supabase.co", "sb_publishable_Z4jRZ_-LdpstUH6b_Gcs-Q_Jeok7Emb");
+var widgetId = null, tokenResolve = null;
+function onToken(tok) { if (tokenResolve) { var r = tokenResolve; tokenResolve = null; r(tok); } }
+window.onload = function () {
+  widgetId = turnstile.render("#ts", { sitekey: "0x4AAAAAAGEaoSJo66KaSUsy", callback: onToken });
+  sb.auth.getSession().then(function (res) {
+    var s = res && res.data ? res.data.session : null;
+    document.getElementById("who").textContent = s ? ("Signed in as " + (s.user.email || s.user.id)) : "NOT SIGNED IN on this origin";
+  });
+};
+function freshToken() {
+  return new Promise(function (resolve, reject) {
+    var done = false;
+    tokenResolve = function (tok) { done = true; resolve(tok); };
+    turnstile.reset(widgetId);
+    setTimeout(function () { if (!done) reject(new Error("turnstile timeout")); }, 45000);
+  });
+}
+function baseBody(tok, at) {
+  return { business_slug: "plumbers/joes-plumbing-denver", business_name: "Joes Plumbing",
+    contact_name: "TEST ship1 verification, delete after check", contact_email: "owner@example.com",
+    contact_phone: "303-555-0100", relationship: "Owner", verify_method: "email",
+    age_confirmed: true, page: "/claim/", turnstile_token: tok, access_token: at };
+}
+function send(body) {
+  return fetch("/api/submit/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); });
+}
+document.getElementById("run").addEventListener("click", function () {
+  var out = document.getElementById("out"); out.textContent = "Running...\n";
+  sb.auth.getSession().then(function (res) {
+    var s = res && res.data ? res.data.session : null;
+    if (!s) { out.textContent = "No session. Sign in first."; return null; }
+    var at = s.access_token;
+    var chain = Promise.resolve();
+    function step(label, mutate) {
+      chain = chain.then(function () {
+        return freshToken().then(function (tok) {
+          var body = baseBody(tok, at); mutate(body);
+          return send(body).then(function (r) {
+            var err = ""; try { err = JSON.parse(r.text).error || ""; } catch (e) {}
+            out.textContent += label + ": HTTP " + r.status + (err ? " error=" + err : "") + " body=" + r.text.slice(0, 120) + "\n";
+          });
+        }).catch(function (e) { out.textContent += label + ": FAILED " + e.message + "\n"; });
+      });
+    }
+    step("T6 no-session", function (b) { delete b.access_token; });
+    step("T7 no-affirmation", function (b) { delete b.age_confirmed; });
+    step("T8 empty-name", function (b) { b.contact_name = ""; });
+    step("T9 valid", function (b) {});
+    return chain.then(function () { out.textContent += "DONE\n"; });
+  });
+});
+</script>
+</body>
+</html>

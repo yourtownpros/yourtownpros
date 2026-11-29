@@ -254,6 +254,40 @@ function descAddress(address) {
   return words.join(" ");
 }
 
+// Item 109 trust gate (2026-11-29): a listing renders indexable only when
+// it clears the trust bar: its golden publish_state is not noindex or hold,
+// and it carries at least 3 verified facts beyond name, address and phone
+// (the Nov 27 quality gate). The gate is inert until the dataset carries
+// publish_state: a row with no publish_state field (every pre-wave row, and
+// any database the wave 1 delta has not reached) is treated as index,
+// byte-identical to the pre-gate render, the same defensive pattern as the
+// 2026-11-14 indexable flag below. verified_fact_count, when the wave
+// writes it, is the single count both this renderer and the sitemap
+// generator read; without it, the count is derived from the corroborated
+// fields already on the row (rating with reviews, structured hours, year
+// established, website, amenity attributes, photo).
+function verifiedFactCount(l) {
+  if (typeof l.verified_fact_count === "number") return l.verified_fact_count;
+  let n = 0;
+  if (l.rating != null && l.review_count) n++;
+  if (l.hours_json) {
+    try { const h = JSON.parse(l.hours_json); if (h && Object.keys(h).length) n++; } catch (e) {}
+  }
+  if (l.since) n++;
+  if (l.website) n++;
+  if (l.attrs_json) {
+    try { const a = JSON.parse(l.attrs_json); if (a && Object.keys(a).length) n++; } catch (e) {}
+  }
+  if (l.image_url) n++;
+  return n;
+}
+function gateState(l) {
+  if (l.publish_state === undefined || l.publish_state === null) return "index";
+  if (l.publish_state === "hold") return "hold";
+  if (l.publish_state === "noindex") return "noindex";
+  return verifiedFactCount(l) >= 3 ? "index" : "noindex";
+}
+
 function head(l, t, st) {
   // Title, description and og:title are listing data (their wording depends
   // on rating, address and phone in ways the data files do not fully
@@ -276,7 +310,7 @@ function head(l, t, st) {
   // serves with a noindex robots meta; 1 or absent (every pre-gate row,
   // and any database the schema delta has not reached) prints nothing
   // extra, byte-identical to the pre-gate head.
-  const robots = l.indexable === 0 ? `<meta name="robots" content="noindex">` : ``;
+  const robots = l.indexable === 0 || gateState(l) === "noindex" ? `<meta name="robots" content="noindex">` : ``;
   return `<title>${title}</title><meta name="description" content="${desc}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
@@ -633,6 +667,10 @@ function partnerCard(partner) {
 async function renderListing(db, path) {
   const l = await db.prepare("SELECT * FROM listings WHERE path = ?").bind(path).first();
   if (!l) return null;
+  // Item 109: a held listing does not render at all. Returning null
+  // gives it the exact unknown-slug path (static origin 404, negative
+  // cached), so a hold is reversible and leaks nothing about why.
+  if (gateState(l) === "hold") return null;
   const t = await db.prepare("SELECT * FROM trades WHERE trade_slug = ?").bind(l.trade_slug).first();
   const st = await db.prepare("SELECT * FROM states WHERE state = ?").bind(l.state).first();
   const sim = await db.prepare(
@@ -714,6 +752,10 @@ async function renderListing(db, path) {
     }
     simRows = simRows.slice(0, 4);
   }
+  // Item 109 rail filter (2026-11-29): a held or noindex listing never
+  // appears as a card on a sibling's page. gateState is inert until D1
+  // carries publish_state, so pre-wave rails render exactly as today.
+  simRows = simRows.filter((x) => gateState(x) === "index");
 
   let html = TEMPLATE;
   const slots = {
@@ -1009,7 +1051,7 @@ function catCard(x, n, town, t) {
     const lbl = mode === "quote" ? "Get Free Quote" : mode === "appt" ? "Check Availability" : "Request this pro";
     c += `<a class="rtel" href="/${x.path}/?src=card#match">${lbl}</a>`;
   }
-  c += `<a href="/${x.path}/">View ${esc(x.name)}</a></div>`;
+  c += `</div>`;
   c += `</div></article>`;
   return c;
 }

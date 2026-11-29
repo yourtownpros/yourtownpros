@@ -147,18 +147,61 @@ function haversineMi(aLat, aLng, bLat, bLng) {
 }
 
 
-function radiusSearch(rows, trade, townCity, townState, center) {
+/* S-02: canonical trade slugs. The typeahead catalog (TA65.cats, filled by
+   the load flow in this same script) already pairs every slug with its
+   display label; shard rows carry the label, so map label to slug once and
+   compare slugs everywhere. Fallback is a plain slugify, so a label the
+   catalog does not know still resolves deterministically. (Lane F note 1:
+   window.__YTPTA is not exposed by this build, so the map reads TA65, the
+   same cats array, in scope here; the map is only cached once TA65 has
+   loaded, otherwise the slugify fallback answers for that call.) */
+function ytpSlugify57(s) {
+  return String(s == null ? "" : s).toLowerCase().trim()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+var YTP_TRADE_SLUGS = null;
+function ytpTradeSlug(label) {
+  if (!YTP_TRADE_SLUGS) {
+    var TA = (typeof TA65 !== "undefined") ? TA65 : null;
+    if (!TA || !TA.cats) return ytpSlugify57(label);
+    YTP_TRADE_SLUGS = {};
+    for (var i = 0; i < TA.cats.length; i++)
+      YTP_TRADE_SLUGS[String(TA.cats[i].label).toLowerCase()] = TA.cats[i].slug;
+  }
+  var hit = YTP_TRADE_SLUGS[String(label == null ? "" : label).toLowerCase()];
+  return hit || ytpSlugify57(label);
+}
+function ytpTownSlugFromUrl(u) {
+  var seg = String(u || "").split("/").filter(Boolean);
+  var last = seg.length ? seg[seg.length - 1] : "";
+  /* Listing URLs end "<name>-<townslug>"; the town slug is the tail after the
+     final hyphen run that matches a known town is overkill: callers compare
+     against the searched town slug with endsWith on a hyphen boundary. */
+  return last;
+}
+function ytpSameTown(rowCity, rowState, rowUrl, townCity, townState) {
+  if (String(rowCity || "").toLowerCase().trim() ===
+        String(townCity || "").toLowerCase().trim() &&
+      String(rowState || "").toLowerCase().trim() ===
+        String(townState || "").toLowerCase().trim()) return true;
+  var tail = ytpTownSlugFromUrl(rowUrl), want = ytpSlugify57(townCity);
+  return !!want && (tail === want || tail.slice(-(want.length + 1)) === "-" + want);
+}
+
+function radiusSearch(rows, trade, townCity, townState, center, tradeLabel) {
   var placed = [];
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
-    if ((r.vertical || r.trade) !== trade) continue;
+    /* S-02: trade arrives as a slug; rows carry tslug (set in runRadius). */
+    if ((r.tslug || ytpTradeSlug(r.vertical || r.trade)) !== trade) continue;
     var la = (r.effLat != null) ? r.effLat : r.lat;
     var ln = (r.effLng != null) ? r.effLng : r.lng;
     if (typeof la !== "number" || typeof ln !== "number") continue;
     var d = haversineMi(center.lat, center.lng, la, ln);
     placed.push({ row: r, dist: d,
       pinned: (r.pin !== undefined) ? !!r.pin : (r.lat != null),
-      inTown: r.city === townCity && r.state === townState });
+      inTown: ytpSameTown(r.city, r.state, r.url, townCity, townState) });
   }
   var chosen = null, radiusUsed = RADII[RADII.length - 1];
   for (var j = 0; j < RADII.length; j++) {
@@ -186,7 +229,7 @@ function radiusSearch(rows, trade, townCity, townState, center) {
     var atDefault = placed.filter(function (p) {
       return p.dist <= RADII[0];
     }).length;
-    notice = "Only " + atDefault + " " + trade.toLowerCase() +
+    notice = "Only " + atDefault + " " + (tradeLabel || trade).toLowerCase() +
       " within " + RADII[0] + " miles, so we widened to " +
       radiusUsed + " miles: " + chosen.length + " results";
   }
@@ -1049,7 +1092,8 @@ function srchSummary(res, label, town, st) {
       var D = [];
       shards.forEach(function (rows) {
         (rows || []).forEach(function (r) {
-          D.push({ name: r.n, vertical: r.t, city: r.c,
+          D.push({ name: r.n, vertical: r.t, tslug: ytpTradeSlug(r.t),
+            city: r.c,
             state: r.s, url: r.u, phone: r.ph || "",
             lat: r.p ? r.la : null, lng: r.p ? r.lo : null,
             pin: !!r.p,
@@ -1060,8 +1104,8 @@ function srchSummary(res, label, town, st) {
             rsrc: (r.rs === "B") ? "Birdeye" : "Google",
             hours: !!r.h, claimed: !!r.cl, web: !!r.w, attrs: r.at || [] }); });
       });
-      var res = radiusSearch(D, label, town, st,
-        { lat: crow.lat, lng: crow.lng });
+      var res = radiusSearch(D, slug, town, st,
+        { lat: crow.lat, lng: crow.lng }, label);
       var sum = srchSummary(res, label, town, st);
       hEl.textContent = sum.heading;
       document.title = sum.heading + " | YourTownPros";

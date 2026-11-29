@@ -1198,3 +1198,220 @@ return box.innerHTML}
 window.ytpBadge90={file:badgeFile90,size:badgeSize90,url:listingUrl90,alt:altText90,snippet:snippet90,featuredActive:featuredActive90,featuredEntry:featuredEntry90,stateFor:stateFor90,offerHtml:offerHtml90,renderInto:renderInto90,paused:PAUSED90,lapse:LAPSE90,version:"v5.52-item90"};
 })();
 /* item90:end */
+
+
+/* Item 115: conversion tracking, client side. Self-contained module appended
+   after all existing code; nothing above this block is modified.
+   Events are sent to /api/event as a small JSON beacon with exactly three
+   fields: event, listing_path, and ts. No PII is collected: no user id, no
+   session id, and no phone, email, or form field values are ever read or sent.
+   Only the event type and the listing path leave the page.
+   Allowlist (anything else is ignored, including from ytpTrack115):
+   call_click, website_click, directions_click, quote_submit,
+   featured_checkout_start. */
+(function(){
+"use strict";
+var ALLOW115={
+call_click:true,
+website_click:true,
+directions_click:true,
+quote_submit:true,
+featured_checkout_start:true
+};
+function ready115(f){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",f);else f()}
+function text115(el){return el?String(el.textContent||"").replace(/\s+/g," ").trim():""}
+function pathnameOf115(href){
+if(!href)return "";
+try{
+var u=new URL(href,window.location.href);
+if(u.origin!==window.location.origin)return "";
+return u.pathname||"";
+}catch(e){return ""}
+}
+function cleanPath115(p){
+if(!p||typeof p!=="string")return "";
+var s=p.split(/[?#]/)[0];
+if(s.charAt(0)!=="/")s="/"+s;
+return s;
+}
+/* Listing path resolver, in priority order:
+   1. An explicit path passed to window.ytpTrack115(eventType, listingPath).
+   2. The clicked element's closest [data-slug] card: the pathname of that
+      card's "h2 a" title link when it is a same-origin link. This is the
+      reliable path on search and category pages, where one page holds many
+      listings and window.location.pathname would name the list, not the
+      business that was clicked.
+   3. That same card's data-slug value, used only when the card has no title
+      link, as "/" + slug + "/".
+   4. window.location.pathname. On a listing page this is the listing path,
+      which is why it is the correct fallback there and for listing page
+      elements (phone, website, directions, match form) that live outside
+      any [data-slug] card. */
+function resolve115(el,explicit){
+var p=cleanPath115(explicit||"");
+if(p)return p;
+if(el&&el.closest){
+var card=el.closest("[data-slug]");
+if(card){
+var title=card.querySelector?card.querySelector("h2 a"):null;
+var tp=title?pathnameOf115(title.getAttribute("href")||title.href||""):"";
+if(tp)return tp;
+var slug=card.getAttribute("data-slug")||"";
+if(slug)return "/"+slug.replace(/^\/+|\/+$/g,"")+"/";
+}
+}
+return window.location.pathname||"/";
+}
+function isListingPage115(){
+if(document.querySelector(".bizcard57"))return true;
+var mf=document.getElementById("ytp-match-form");
+if(mf&&mf.getAttribute("data-match-slug"))return true;
+return false;
+}
+function send115(eventType,listingPath){
+try{
+if(!ALLOW115[eventType])return;
+var payload={event:eventType,listing_path:cleanPath115(listingPath)||window.location.pathname,ts:new Date().toISOString()};
+var body=JSON.stringify(payload);
+var sent=false;
+try{
+if(navigator&&typeof navigator.sendBeacon==="function"){
+var blob=new Blob([body],{type:"application/json"});
+sent=!!navigator.sendBeacon("/api/event",blob);
+}
+}catch(e){sent=false}
+if(sent)return;
+try{
+if(typeof fetch==="function"){
+var r=fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:body,keepalive:true});
+if(r&&typeof r.catch==="function")r.catch(function(){});
+}
+}catch(e){/* Tracking must never break the page. */}
+}catch(e){/* Tracking must never throw. */}
+}
+window.ytpTrack115=function(eventType,listingPath){
+try{
+if(!ALLOW115[eventType])return;
+send115(eventType,resolve115(null,listingPath));
+}catch(e){/* Tracking must never throw. */}
+};
+function isFeatured115(el,a){
+if(!el)return false;
+if(el.closest){
+var marked=el.closest('[data-event="featured_checkout_start"],[data-featured-checkout],[data-featured],[data-checkout]');
+if(marked)return true;
+}
+if(a){
+var href=(a.getAttribute("href")||"").toLowerCase();
+if(href.indexOf("checkout")!==-1)return true;
+if(href.indexOf("stripe.com")!==-1)return true;
+var label=text115(a);
+if(/get featured|start featured|buy featured|featured checkout/i.test(label))return true;
+if(href.indexOf("/for-business")!==-1&&/featured/i.test(label))return true;
+}
+var btn=el.closest?el.closest("a,button"):null;
+if(btn&&btn!==a){
+var btext=text115(btn);
+if(/get featured|start featured|buy featured|featured checkout/i.test(btext))return true;
+}
+return false;
+}
+function onClick115(ev){
+try{
+var t=ev.target;
+if(!t||t.nodeType!==1||!t.closest)return;
+var a=t.closest("a");
+/* 1. Call: any telephone link. Checked first so a tel link can never be
+   counted as a website click. The number itself is never read or sent. */
+if(a){
+var rawHref=a.getAttribute("href")||"";
+if(/^tel:/i.test(rawHref)){send115("call_click",resolve115(a));return}
+}
+/* 2. Directions: checked BEFORE website, because Google Maps links are
+   outbound http links and would otherwise be counted as website clicks. */
+var dirEl=t.closest("a[data-dir76],[data-dir76]");
+if(dirEl||a){
+var dHref=a?(a.getAttribute("href")||""):"";
+var dText=a?text115(a):"";
+if(dirEl||dHref.indexOf("google.com/maps")!==-1||dHref.indexOf("maps.google")!==-1||/directions/i.test(dText)){
+send115("directions_click",resolve115(a||dirEl));
+return;
+}
+}
+/* 3. Featured checkout start: checked before website, because hosted
+   checkout links (for example stripe.com) are also outbound http links.
+   Rule: an element matching [data-event="featured_checkout_start"],
+   [data-featured-checkout], [data-featured], or [data-checkout]; or an
+   anchor whose href contains "checkout" or "stripe.com"; or a link or
+   button whose text matches get featured, start featured, buy featured,
+   or featured checkout. An href containing only "#featured" is NOT
+   enough on its own and never fires this event. */
+if(isFeatured115(t,a)){send115("featured_checkout_start",resolve115(a||t));return}
+/* 4. Website: an outbound http or https anchor in a listing context.
+   Context means any one of: inside a [data-slug] card, a .result-card,
+   or a .bizcard or .bizcard57 block; inside the main element of a listing
+   page; carrying a data-web attribute; or labelled Website or Visit
+   website. Internal links, tel links, mailto links, maps links, and
+   yourtownpros.com links never fire this event. */
+if(a){
+var href=a.getAttribute("href")||"";
+if(/^https?:\/\//i.test(href)){
+var u=null;
+try{u=new URL(href,window.location.href)}catch(e){u=null}
+if(u&&u.hostname&&u.hostname!==window.location.hostname&&u.hostname!=="yourtownpros.com"&&!/\.yourtownpros\.com$/i.test(u.hostname)){
+var inCard=!!a.closest("[data-slug],.result-card,.bizcard,.bizcard57");
+var inListingMain=isListingPage115()&&!!a.closest("main");
+var marked=a.hasAttribute("data-web")||/^(website|visit website)$/i.test(text115(a));
+if(inCard||inListingMain||marked)send115("website_click",resolve115(a));
+}
+}
+}
+}catch(e){/* Tracking must never throw or block the click. */}
+}
+function onSubmit115(ev){
+try{
+var form=ev.target;
+if(!form||form.nodeName!=="FORM")return;
+/* Quote rule: a form counts as a quote or match request when any of these
+   hold, and it is not the suggest an edit form:
+   - its id is ytp-match-form (the listing match form), or
+   - it carries a data-match-slug attribute, or
+   - its id, class, or action contains quote, match, or contact, or
+   - it contains a textarea and sits in a business slug context (itself
+     carrying data-match-slug or data-slug, inside a [data-slug] element,
+     or on a listing page, where the match form names the business).
+   The suggest an edit form (form.sgform) is explicitly excluded: it is an
+   edit suggestion, not a quote. The submit is never prevented, and no
+   field values are read or sent. */
+var cls=String(form.className||"");
+if(form.classList&&form.classList.contains("sgform"))return;
+if(/(^|\s)sgform(\s|$)/.test(cls))return;
+var hint=String(form.id||"")+" "+cls+" "+String(form.getAttribute("action")||"");
+var matchSlug=form.getAttribute("data-match-slug")||"";
+var isQuote=false;
+if(form.id==="ytp-match-form")isQuote=true;
+else if(matchSlug)isQuote=true;
+else if(/quote|match|contact/i.test(hint))isQuote=true;
+else if(form.querySelector("textarea")&&(form.getAttribute("data-slug")||(form.closest&&form.closest("[data-slug]"))||isListingPage115()))isQuote=true;
+if(!isQuote)return;
+var p="";
+if(matchSlug){
+p=(window.location.pathname.indexOf(matchSlug)!==-1)?window.location.pathname:"/"+matchSlug.replace(/^\/+|\/+$/g,"")+"/";
+}else{
+p=resolve115(form);
+}
+send115("quote_submit",p);
+}catch(e){/* Tracking must never throw or block the submit. */}
+}
+function bind115(){
+try{
+/* Guard against double binding if this file is ever included twice. */
+if(document.documentElement.getAttribute("data-ytp-track115")==="1")return;
+document.documentElement.setAttribute("data-ytp-track115","1");
+document.addEventListener("click",onClick115);
+document.addEventListener("submit",onSubmit115,true);
+}catch(e){/* Tracking must never throw. */}
+}
+ready115(bind115);
+})();
+/* item115:end */

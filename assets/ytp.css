@@ -879,3 +879,48 @@ a.cs78:hover{border-color:#0e7a5f;color:#0e7a5f}
 .badgecode90{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
 .badgecopy90{min-height:44px;padding:8px 16px;font:inherit;font-weight:700;background:#0e7a5f;color:#fff;border:1px solid #0e7a5f;border-radius:999px;cursor:pointer}
 .badgelapse90{background:#e8f3ee;border-radius:8px;padding:10px 12px}
+/* Mobile fix pass: every rule in this section lives inside a max-width block
+at 940px or 767px, so rendering above 940px is untouched. The header keeps its
+existing structure; these rules only make it wrap cleanly, keep tap targets at
+44px, keep the category dropdown usable over the scrollable category row, and
+force wide desktop grids into a single column on phones. */
+@media(max-width:940px){
+header{padding:14px 16px}
+header .htop{flex-wrap:wrap;row-gap:10px}
+.searchwrap{max-width:none;width:100%}
+header.hdr57{padding:0}
+header.hdr57 .htop{flex-wrap:wrap;height:auto;min-height:0;padding:10px 16px;row-gap:10px;column-gap:12px}
+header.hdr57 .brand{flex:1 1 auto;min-width:0}
+header.hdr57 .hright{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.hsearch57{order:3;flex:1 1 100%;max-width:none;width:100%}
+.hsearch{max-width:none}
+.catnav,header.hdr57 .catnav{padding-left:16px;padding-right:16px}
+header.hdr57 .catnav{height:auto;min-height:44px}
+.catnav{-webkit-overflow-scrolling:touch;-webkit-tap-highlight-color:rgba(14,122,95,.18)}
+.cnav-btn,.fbbtn,#ytp-ubtn{touch-action:manipulation}
+.cnav-btn,.fbbtn,.hsignin,.hclaim,#ytp-ubtn{min-height:44px}
+.fbbtn,.hsignin{display:inline-flex;align-items:center}
+.cnav-drop{position:fixed;left:12px;right:12px;top:104px;width:auto;min-width:0;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.fbdrop{max-width:calc(100vw - 24px)}
+.udrop{max-width:calc(100vw - 24px);max-height:62vh;overflow-y:auto}
+.cat-layout{grid-template-columns:minmax(0,1fr)}
+.bizdash{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:767px){
+header{padding:12px}
+header.hdr57 .htop{padding:10px 12px;row-gap:8px;column-gap:10px}
+header.hdr57 .brand{font-size:20px}
+.hright{gap:8px}
+.hclaim{padding:8px 12px}
+.catnav,header.hdr57 .catnav{padding-left:12px;padding-right:12px}
+.cnav-drop{left:12px;right:12px;top:96px}
+.cnav-drop a{white-space:normal;min-height:44px;display:flex;align-items:center}
+.fbdrop a{white-space:normal}
+.cat-layout{grid-template-columns:minmax(0,1fr)}
+.bizdash{grid-template-columns:minmax(0,1fr)}
+.grid{grid-template-columns:minmax(0,1fr)}
+.photogrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.hsearch57 .fld57{min-width:0}
+.hsearch57 input{font-size:16px}
+.result-card{max-width:100%}
+}

@@ -111,17 +111,22 @@ else if(e.key==="Escape"){close();btn.focus()}})}
 var menus=document.querySelectorAll(".fbmenu,.cnav-item");
 function setBtn(m,open){var b=m.querySelector("button");if(b)b.setAttribute("aria-expanded",open?"true":"false")}
 function closeAll(except){for(var i=0;i<menus.length;i++){if(menus[i]!==except){menus[i].classList.remove("open");setBtn(menus[i],false)}}}
-for(var j=0;j<menus.length;j++){(function(m){var b=m.querySelector("button");if(!b)return;
-b.addEventListener("click",function(e){e.stopPropagation();var was=m.classList.contains("open");closeAll(m);if(!was){m.classList.add("open");setBtn(m,true);
+var lastMenuTouchAt=0;var lastMenuTouchEl=null;
+function pinDrop(m,b){if(m.classList.contains("cnav-item")&&window.innerWidth<1200){var d=m.querySelector(".cnav-drop");if(d){var nv=m.closest?m.closest(".catnav"):null;var nb=nv?nv.getBoundingClientRect().bottom:b.getBoundingClientRect().bottom;d.style.top=(nb+8)+"px"}}}
+function toggleMenu(m,b){var was=m.classList.contains("open");closeAll(m);if(!was){m.classList.add("open");setBtn(m,true);
 /* v4.2: below 1200px the category nav is a scrollable row and its
 dropdown is position:fixed (V42_CSS), so pin its top just under the
 nav row; the scroll container cannot clip a fixed panel. */
-if(m.classList.contains("cnav-item")&&window.innerWidth<1200){var d=m.querySelector(".cnav-drop");if(d){var nv=m.closest?m.closest(".catnav"):null;var nb=nv?nv.getBoundingClientRect().bottom:b.getBoundingClientRect().bottom;d.style.top=(nb+8)+"px"}}}});
+pinDrop(m,b)}}
+for(var j=0;j<menus.length;j++){(function(m){var b=m.querySelector("button");if(!b)return;
+b.addEventListener("click",function(e){e.stopPropagation();if(lastMenuTouchEl===m&&(Date.now()-lastMenuTouchAt)<700){return}toggleMenu(m,b)});
+function onMenuTouch(e){var now=Date.now();e.stopPropagation();if(e.preventDefault)e.preventDefault();if(lastMenuTouchEl===m&&(now-lastMenuTouchAt)<700){return}lastMenuTouchEl=m;lastMenuTouchAt=now;toggleMenu(m,b)}
+if(window.PointerEvent){b.addEventListener("pointerup",function(e){if(e.pointerType==="touch"||e.pointerType==="pen"){onMenuTouch(e)}})}else{b.addEventListener("touchend",onMenuTouch)}
 m.addEventListener("focusout",function(e){if(!m.contains(e.relatedTarget)){m.classList.remove("open");setBtn(m,false)}});
-ytpKbNav(m,b,function(){var d=m.querySelector(".fbdrop,.cnav-drop");return d?d.querySelectorAll("a,button"):[]},function(){closeAll(m);m.classList.add("open");setBtn(m,true);if(m.classList.contains("cnav-item")&&window.innerWidth<1200){var d=m.querySelector(".cnav-drop");if(d){var nv=m.closest?m.closest(".catnav"):null;var nb=nv?nv.getBoundingClientRect().bottom:b.getBoundingClientRect().bottom;d.style.top=(nb+8)+"px"}}},function(){m.classList.remove("open");setBtn(m,false)});
+ytpKbNav(m,b,function(){var d=m.querySelector(".fbdrop,.cnav-drop");return d?d.querySelectorAll("a,button"):[]},function(){closeAll(m);m.classList.add("open");setBtn(m,true);pinDrop(m,b)},function(){m.classList.remove("open");setBtn(m,false)});
 })(menus[j])}
 var navs=document.querySelectorAll(".catnav");
-for(var n=0;n<navs.length;n++){navs[n].addEventListener("scroll",function(){closeAll(null)})}
+for(var n=0;n<navs.length;n++){navs[n].addEventListener("scroll",function(){if(window.innerWidth<1200){return}if((Date.now()-lastMenuTouchAt)<500){return}closeAll(null)})}
 document.addEventListener("click",function(){closeAll(null)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAll(null)});
 })();
@@ -527,7 +532,10 @@ var nm=fullName(),ini;if(nm){var pp=nm.split(/\s+/);ini=(pp[0].charAt(0)+(pp.len
 ub.innerHTML="";var sp=document.createElement("span");sp.className="uinit";sp.setAttribute("aria-hidden","true");sp.textContent=ini;ub.appendChild(sp);var cv=document.createElement("span");cv.className="uchev";cv.setAttribute("aria-hidden","true");cv.innerHTML='<svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';ub.appendChild(cv);ub.classList.add("hasbadge");ub.setAttribute("aria-label","Account menu for "+(nm||A.user.email||"your account"))}}else{si.hidden=false;um.hidden=true}probeOwner()}
 function wire(){var si=document.getElementById("ytp-signin");if(si)si.addEventListener("click",function(){A.openAuth()});
 var ub=document.getElementById("ytp-ubtn"),um=document.getElementById("ytp-umenu");
-if(ub&&um){ub.addEventListener("click",function(e){e.stopPropagation();var open=um.classList.toggle("open");ub.setAttribute("aria-expanded",open?"true":"false")});
+if(ub&&um){var lastUbtnTouchAt=0;function toggleUmenu(){var open=um.classList.toggle("open");ub.setAttribute("aria-expanded",open?"true":"false")}
+ub.addEventListener("click",function(e){e.stopPropagation();if((Date.now()-lastUbtnTouchAt)<700){return}toggleUmenu()});
+function onUbtnTouch(e){var now=Date.now();e.stopPropagation();if(e.preventDefault)e.preventDefault();if((now-lastUbtnTouchAt)<700){return}lastUbtnTouchAt=now;toggleUmenu()}
+if(window.PointerEvent){ub.addEventListener("pointerup",function(e){if(e.pointerType==="touch"||e.pointerType==="pen"){onUbtnTouch(e)}})}else{ub.addEventListener("touchend",onUbtnTouch)}
 document.addEventListener("click",function(e){if(!um.contains(e.target)){um.classList.remove("open");ub.setAttribute("aria-expanded","false")}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){um.classList.remove("open");ub.setAttribute("aria-expanded","false")}});
 ytpKbNav(um,ub,function(){return um.querySelectorAll(".udrop a,.udrop button")},function(){um.classList.add("open");ub.setAttribute("aria-expanded","true")},function(){um.classList.remove("open");ub.setAttribute("aria-expanded","false")})}

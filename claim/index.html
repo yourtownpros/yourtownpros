@@ -32,8 +32,8 @@
 <label for="claim-role">Your role</label><input type="text" name="role" id="claim-role" placeholder="Owner, manager, family member">
 <label for="claim-phone">Your phone</label><input type="tel" name="phone" id="claim-phone" required aria-describedby="err-phone"><p class="ferr" id="err-phone" role="alert"></p>
 <label for="claim-email">Your email</label><input type="email" name="email" id="claim-email" required aria-describedby="err-email"><p class="ferr" id="err-email" role="alert"></p>
-<label class="checkline"><input type="checkbox" name="owns_or_manages" value="yes" required aria-describedby="err-owns"><span>I own or manage this business</span></label><p class="ferr" id="err-owns" role="alert"></p>
-<div id="ytp-claim-gate" hidden><p>One last step: sign in with Google to send your claim. Your account is how you manage the listing once it is approved.</p><button type="button" class="claimbtn" id="ytp-claim-signin">Sign in with Google</button></div>
+<label class="checkline"><input type="checkbox" name="owns_or_manages" value="yes" required aria-describedby="err-owns"><span>I own or manage this business</span></label><p class="ferr" id="err-owns" role="alert"></p><label class="checkline"><input type="checkbox" name="age_confirmed" value="yes" required aria-describedby="err-age"><span>I confirm that I am 18 or older.</span></label><p class="ferr" id="err-age" role="alert"></p>
+<div id="ytp-claim-gate" hidden><p>One last step: sign in to send your claim. Your account is how you manage the listing once it is approved.</p><button type="button" class="claimbtn" id="ytp-claim-signin">Sign in</button></div>
 <div class="cf-turnstile" data-sitekey="0x4AAAAAAGEaoSJo66KaSUsy"></div><button type="submit" id="ytp-claim-submit" disabled>Request claim</button><div class="fine">We check the proof you pick first: an email match, the code on your website, DNS or Facebook page, or the document you send. If none of those work, we may call the phone number on the listing as a last step before approving changes.</div><p class="fine" id="ytp-claim-error" style="color:#a33"></p></div></form></div>
 <script>
 ytpOnReady(function(A){
@@ -58,18 +58,26 @@ function ferr(id,msg){var e=$(id);if(e){e.textContent=msg||"";if(msg){e.classLis
 function setBad(el,bad){if(!el)return;if(bad){el.classList.add("fbad");el.setAttribute("aria-invalid","true")}else{el.classList.remove("fbad");el.removeAttribute("aria-invalid")}}
 function showClaimError(msg){var e=$("ytp-claim-error");if(e)e.textContent=msg||"";var b=$("ytp-claim-errsum");if(b){if(msg){b.innerHTML="<strong>"+esc(msg)+"</strong>";b.classList.add("on");if(b.scrollIntoView)b.scrollIntoView({block:"center"})}else{b.innerHTML="";b.classList.remove("on")}}}
 function showErrors(errs){
-ferr("err-pick",errs.pick);ferr("err-verify",errs.verify);ferr("err-name",errs.name);ferr("err-phone",errs.phone);ferr("err-email",errs.email);ferr("err-owns",errs.owns);
+ferr("err-pick",errs.pick);ferr("err-verify",errs.verify);ferr("err-name",errs.name);ferr("err-phone",errs.phone);ferr("err-email",errs.email);ferr("err-owns",errs.owns);ferr("err-age",errs.age);
 setBad($("claim-pick-q"),!!errs.pick);setBad($("claim-name"),!!errs.name);setBad($("claim-phone"),!!errs.phone);setBad($("claim-email"),!!errs.email);
-var order=["pick","verify","name","phone","email","owns"],items=[],first="";
+var order=["pick","verify","name","phone","email","owns","age"],items=[],first="";
 for(var i=0;i<order.length;i++){var k=order[i];if(errs[k]){items.push(errs[k]);if(!first)first=k}}
+var extra=["relationship","verify_code","document_path","notes"];
+for(var j=0;j<extra.length;j++){var ek=extra[j];if(errs[ek]){items.push(errs[ek]);if(!first)first=ek}}
+for(var kk in errs){if(order.indexOf(kk)<0&&extra.indexOf(kk)<0&&errs[kk]){items.push(errs[kk]);if(!first)first=kk}}
 var b=$("ytp-claim-errsum");
 if(b){if(items.length){b.innerHTML="<strong>Please fix the following:</strong><ul><li>"+items.map(function(m){return esc(m)}).join("</li><li>")+"</li></ul>";b.classList.add("on")}else{b.innerHTML="";b.classList.remove("on")}}
 if(!first)return 0;
 var t=null;
-if(first==="pick")t=$("claim-pick-q");else if(first==="verify")t=$("claim-verify");else if(first==="name")t=$("claim-name");else if(first==="phone")t=$("claim-phone");else if(first==="email")t=$("claim-email");else if(first==="owns"&&form)t=form.querySelector("input[name='owns_or_manages']");
+if(first==="pick")t=$("claim-pick-q");else if(first==="verify")t=$("claim-verify");else if(first==="name")t=$("claim-name");else if(first==="phone")t=$("claim-phone");else if(first==="email")t=$("claim-email");else if(first==="owns"&&form)t=form.querySelector("input[name='owns_or_manages']");else if(first==="age"&&form)t=form.querySelector("input[name='age_confirmed']");
 if(t){if(t.scrollIntoView)t.scrollIntoView({block:"center"});if(first==="verify"){var vr=form?form.querySelector("input[name='vm']:not([disabled])"):null;if(vr){try{vr.focus({preventScroll:true})}catch(e){vr.focus()}}}else if(t.focus){try{t.focus({preventScroll:true})}catch(e){t.focus()}}}
 return items.length}
-function clearFieldErr(ev){var t=ev.target;if(!t||!t.id&&!t.name)return;var map={"claim-pick-q":"err-pick","claim-name":"err-name","claim-phone":"err-phone","claim-email":"err-email"};if(map[t.id]){ferr(map[t.id],"");setBad(t,false)}if(t.name==="owns_or_manages")ferr("err-owns","");if(t.name==="vm")ferr("err-verify","")}
+function showServerError(code,message,fields){
+if(fields){showErrors(fields);if(message)showClaimError(message);return}
+if(code==="turnstile_missing"||code==="turnstile_failed"){showClaimError(message);if(window.turnstile&&window.turnstile.reset)window.turnstile.reset();return}
+if(code==="unauthorized"){if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError(message);return}
+showClaimError(message||"Something went wrong sending your claim. Please try again.")}
+function clearFieldErr(ev){var t=ev.target;if(!t||!t.id&&!t.name)return;var map={"claim-pick-q":"err-pick","claim-name":"err-name","claim-phone":"err-phone","claim-email":"err-email"};if(map[t.id]){ferr(map[t.id],"");setBad(t,false)}if(t.name==="owns_or_manages")ferr("err-owns","");if(t.name==="age_confirmed")ferr("err-age","");if(t.name==="vm")ferr("err-verify","")}
 
 function ytpPerfFigures(snap,slug,win){
 var out={ok:false,lv:0,cv:null,call:0,website:0,directions:0};
@@ -246,36 +254,34 @@ if(!$("claim-phone").value.trim())errs.phone="Enter your phone number.";
 var emv=$("claim-email").value.trim();
 if(!emv)errs.email="Enter your email address.";else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emv))errs.email="That email address does not look complete. Check it and try again.";
 var ow=form.querySelector("input[name='owns_or_manages']");if(ow&&!ow.checked)errs.owns="Check the box to confirm you own or manage this business.";
+var ag=form.querySelector("input[name='age_confirmed']");if(ag&&!ag.checked)errs.age="Please confirm that you are 18 or older.";
 if(signedIn&&chosen&&!method)errs.verify="Pick a verification method so we know how you will prove the business is yours.";
 if(showErrors(errs))return;
 showClaimError("");
-if(!signedIn){if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError("Sign in with Google above to send your claim.");return}
+if(!signedIn){if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError("Sign in to send your claim.");return}
 var docF=(method==="document"&&docFile&&docFile.files&&docFile.files.length)?docFile.files[0]:null;
 if(docF&&docF.size>10485760){var dm=$("claim-doc-msg");if(dm)dm.textContent="That file is too big. Please pick a photo or PDF under 10 MB.";showClaimError("Your document is too big to upload. Pick a smaller file, or remove it and we will tell you how to email it instead.");var dbk=$("claim-doc-block");if(dbk&&dbk.scrollIntoView)dbk.scrollIntoView({block:"center"});return}
-var row={business_slug:chosen.slug,
-business_name:chosen.name,
-user_id:A.user.id,
-contact_name:$("claim-name").value.trim(),
-contact_email:$("claim-email").value.trim(),
-contact_phone:$("claim-phone").value.trim(),
-relationship:($("claim-role").value||"Owner").trim()||"Owner",
-status:"pending",
-verify_method:method,
-verify_code:(method==="website"||method==="facebook")?code:""};
-var tsT=(form.querySelector("input[name='cf-turnstile-response']")||{}).value||"";if(tsT)row.turnstile_token=tsT;
+var verifyCode=(method==="website"||method==="facebook")?code:"";
 var sub=$("ytp-claim-submit");if(sub)sub.disabled=true;
 var docState="";
-function doneClaim(){try{sessionStorage.setItem("ytpClaim",JSON.stringify({method:method,code:row.verify_code,business:chosen.name,slug:chosen.slug,doc:docState}))}catch(e){}
+var notesVal="";
+function doneClaim(){try{sessionStorage.setItem("ytpClaim",JSON.stringify({method:method,code:verifyCode,business:chosen.name,slug:chosen.slug,doc:docState}))}catch(e){}
 window.location.href="/claimed/"}
 function failClaim(){if(sub)sub.disabled=false;fail()}
-function insertClaim(rw,docPath){
-A.sb.from("claims").insert(rw).then(function(r){
-if(r&&r.error){
-var retry;
-if(docPath){retry={business_slug:rw.business_slug,business_name:rw.business_name,user_id:rw.user_id,contact_name:rw.contact_name,contact_email:rw.contact_email,contact_phone:rw.contact_phone,relationship:rw.relationship,status:"pending",verify_method:rw.verify_method,verify_code:rw.verify_code,notes:"document_path: "+docPath}}
-else{retry={business_slug:rw.business_slug,business_name:rw.business_name,user_id:rw.user_id,contact_name:rw.contact_name,contact_email:rw.contact_email,contact_phone:rw.contact_phone,relationship:rw.relationship,status:"pending"}}
-A.sb.from("claims").insert(retry).then(function(r2){if(r2&&r2.error){failClaim()}else{doneClaim()}}).catch(failClaim)}
-else{doneClaim()}}).catch(failClaim)}
+function sendClaim(docPath){
+A.sb.auth.getSession().then(function(res){
+var session=res&&res.data?res.data.session:null;
+var token=session?session.access_token:"";
+if(!token){if(sub)sub.disabled=false;if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError("Sign in with Google to send your claim, then try again.");return}
+var tsT=(form.querySelector("input[name='cf-turnstile-response']")||{}).value||"";
+var hp2=form.querySelector("input[name='company_website']");
+var body={business_slug:chosen.slug,business_name:chosen.name,contact_name:$("claim-name").value.trim(),contact_email:$("claim-email").value.trim(),contact_phone:$("claim-phone").value.trim(),relationship:($("claim-role").value||"Owner").trim()||"Owner",verify_method:method,verify_code:verifyCode,owns_or_manages:true,age_confirmed:true,turnstile_token:tsT,access_token:token,company_website:hp2?hp2.value:"",page:"/claim/"};
+if(docPath)body.document_path=docPath;
+if(notesVal)body.notes=notesVal;
+fetch("/api/submit/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(data){
+if(data&&data.ok){doneClaim()}else{if(sub)sub.disabled=false;showServerError(data?data.error:"",data?data.message:"",data?data.fields:null)}
+}).catch(function(){failClaim()});
+}).catch(function(){failClaim()})}
 if(docF){
 var ext="bin";var em=/\.([A-Za-z0-9]{1,8})$/.exec(docF.name||"");
 if(em){ext=em[1].toLowerCase()}else if(docF.type==="image/png"){ext="png"}else if(docF.type==="image/jpeg"){ext="jpg"}else if(docF.type==="application/pdf"){ext="pdf"}
@@ -283,10 +289,10 @@ var a8=new Uint32Array(2),sfx="";
 if(window.crypto&&window.crypto.getRandomValues){window.crypto.getRandomValues(a8);sfx=(a8[0].toString(16)+a8[1].toString(16)).toUpperCase().slice(0,8)}else{sfx=Math.random().toString(16).slice(2,10).toUpperCase()}
 var dpath=A.user.id+"/"+chosen.slug+"-"+sfx+"."+ext;
 A.sb.storage.from("claim-documents").upload(dpath,docF,{cacheControl:"3600",upsert:false}).then(function(up){
-if(up&&up.error){row.notes="Document upload failed in the claim form; the claimant was shown the email route instead.";insertClaim(row,null)}
-else{row.document_path=dpath;docState="uploaded";insertClaim(row,dpath)}
-}).catch(function(){row.notes="Document upload failed in the claim form; the claimant was shown the email route instead.";insertClaim(row,null)});
-}else{insertClaim(row,null)}
+if(up&&up.error){notesVal="Document upload failed in the claim form; the claimant was shown the email route instead.";sendClaim(null)}
+else{docState="uploaded";sendClaim(dpath)}
+}).catch(function(){notesVal="Document upload failed in the claim form; the claimant was shown the email route instead.";sendClaim(null)});
+}else{sendClaim(null)}
 });
 });
 </script></main>

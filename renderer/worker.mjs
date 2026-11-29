@@ -1053,7 +1053,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   if (!cat) return null;
   const res = await db.prepare(
     "SELECT * FROM listings WHERE trade_slug = ? AND state = ? AND city_slug = ? " +
-    "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC LIMIT 60")
+    "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC")
     .bind(tradeSlug, town.state, citySlug).all();
   const holdSet = await leadHold(db);
   const rows = (res.results || []).filter((x) => !holdSet.has(x.path));
@@ -1163,7 +1163,6 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   };
   const headHtml =
     `<title>${esc(title)}</title><meta name="description" content="${escAttr(desc)}">` +
-    `<meta name="robots" content="noindex">` +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +

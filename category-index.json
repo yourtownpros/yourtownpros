@@ -7902,5 +7902,11 @@
   "colorado/wellington": "/car-detailing/colorado/wellington/",
   "colorado/westminster": "/car-detailing/colorado/westminster/",
   "colorado/windsor": "/car-detailing/colorado/windsor/"
+ },
+ "martial-arts": {
+  "colorado/broomfield": "/martial-arts/colorado/broomfield/",
+  "colorado/denver": "/martial-arts/colorado/denver/",
+  "colorado/pagosa-springs": "/martial-arts/colorado/pagosa-springs/",
+  "colorado/thornton": "/martial-arts/colorado/thornton/"
  }
 }

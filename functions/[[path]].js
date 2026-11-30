@@ -34,6 +34,7 @@ const VERTICALS = new Set([
   "barbers",
   "bars",
   "bookstores",
+  "car-detailing",
   "chiropractors",
   "cleaners",
   "concrete-contractors",

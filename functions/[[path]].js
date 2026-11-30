@@ -24,6 +24,7 @@
 import renderer from "./_renderer.mjs";
 
 const VERTICALS = new Set([
+  "accounting-and-tax",
   "architects",
   "interior-designers",
   "hotels",

@@ -1,0 +1,12 @@
+-- Batch A (2026-11-30): listing moves into the accounting-and-tax trade.
+-- This file intentionally contains NO statements. The already-live move
+-- population is zero, verified three ways in the build (see PACKAGE.md
+-- section 1): (1) no accounting string was ever mapped into a registered
+-- trade, so the wave inserted none; (2) all 248 V4 snapshot rows in the
+-- decided T1 category set resolve against D1 by path, phone and
+-- name + city with zero matches, and none carries a ytp_live_url;
+-- (3) a name-token probe over every live Colorado listing returns only
+-- three false positives, itemized as REVIEW ONLY in
+-- sidecars/move-population.csv. The trade's population arrives with the
+-- future insert wave (249 needs_trade listings), whose insert deltas
+-- enter every listing noindex per the Batch A rule.

@@ -1,0 +1,5 @@
+-- Batch A (2026-11-30): category_secondary facts for moved listings.
+-- This file intentionally contains NO statements: facts are written per
+-- moved listing and the verified move population is zero. The future
+-- insert wave writes category_secondary facts for its listings in its
+-- own delta 04, in the same field_facts shape the 2026-11-30 wave used.

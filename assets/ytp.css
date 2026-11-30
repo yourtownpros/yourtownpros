@@ -1235,3 +1235,34 @@ header.hdr57 .brand{font-size:20px}
 .hsearch57 input{font-size:16px}
 .result-card{max-width:100%}
 }
+
+/* ==========================================================================
+   U-01 REST, PACKAGE 1: listing and card actions (appended last, Nov 29 2026)
+   The U-01 system block remapped the card classes, but four legacy rules
+   out-specify the remap and keep the old geometry alive on listing and
+   card actions. Each rule below names the winner it replaces:
+   - .rlinks a{font-weight:600} (0,1,1) held every card link at 600;
+     the spec weight is 700.
+   - .ract57 .rtel{padding:9px 16px} (0,2,0) held the quote button off
+     the system padding 0 18px.
+   - .bizcard57 a.act57 (0,2,1) is a full legacy style (sand border,
+     ink text, no height) never remapped; it becomes Secondary, and its
+     [href="#match"] primary variant keeps its colors at system height.
+   - .actbar57 .savebtn (0,2,0) held the sand border and ink text
+     against the Secondary remap.
+   - .btn.btn-brand (Send suggestion) resolved border 0; Primary has a
+     1px green border.
+   - .hclaim (header Claim your business) was held at 14px/600 with
+     8px 14px padding by (0,1,1) and (0,2,1) header rules; Primary is
+     15px/700 with 0 18px padding.
+   Nothing else changes. The overrides retire at the next listing
+   regeneration, when the templates emit .btn classes directly.
+   ========================================================================== */
+.rlinks a{font-weight:700}
+.ract57 .rtel{padding:0 18px;font-weight:700}
+.ract57 .telbtn57{font-weight:700}
+.bizcard57 a.act57{height:44px;min-height:44px;padding:0 18px;font-size:15px;color:#0E7A5F;border-color:#B9CDC4}
+.bizcard57 a.act57[href="#match"]{height:44px;min-height:44px;padding:0 18px;font-size:15px}
+.actbar57 .savebtn{border-color:#B9CDC4;color:#0E7A5F}
+.btn.btn-brand{border:1px solid var(--ytp-green)}
+.hdr57 a.hclaim,.header-home a.hclaim{font-size:15px;font-weight:700;padding:0 18px}

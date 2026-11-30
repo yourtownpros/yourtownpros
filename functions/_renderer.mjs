@@ -1117,7 +1117,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC")
     .bind(tradeSlug, town.state, citySlug).all();
   const holdSet = await leadHold(db);
-  const rows = (res.results || []).filter((x) => !holdSet.has(x.path));
+  const rows = (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) === "index");
   if (!rows.length) return null;
 
   const nearRes = await db.prepare(

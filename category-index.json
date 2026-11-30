@@ -7876,5 +7876,31 @@
   "colorado/thornton": "/restaurants/colorado/thornton/",
   "colorado/westminster": "/restaurants/colorado/westminster/",
   "colorado/wheat-ridge": "/restaurants/colorado/wheat-ridge/"
+ },
+ "car-detailing": {
+  "colorado/arvada": "/car-detailing/colorado/arvada/",
+  "colorado/bayfield": "/car-detailing/colorado/bayfield/",
+  "colorado/broomfield": "/car-detailing/colorado/broomfield/",
+  "colorado/canon-city": "/car-detailing/colorado/canon-city/",
+  "colorado/castle-pines": "/car-detailing/colorado/castle-pines/",
+  "colorado/dacono": "/car-detailing/colorado/dacono/",
+  "colorado/elizabeth": "/car-detailing/colorado/elizabeth/",
+  "colorado/englewood": "/car-detailing/colorado/englewood/",
+  "colorado/erie": "/car-detailing/colorado/erie/",
+  "colorado/fort-collins": "/car-detailing/colorado/fort-collins/",
+  "colorado/johnstown": "/car-detailing/colorado/johnstown/",
+  "colorado/keenesburg": "/car-detailing/colorado/keenesburg/",
+  "colorado/lakewood": "/car-detailing/colorado/lakewood/",
+  "colorado/lone-tree": "/car-detailing/colorado/lone-tree/",
+  "colorado/milliken": "/car-detailing/colorado/milliken/",
+  "colorado/northglenn": "/car-detailing/colorado/northglenn/",
+  "colorado/pueblo": "/car-detailing/colorado/pueblo/",
+  "colorado/rifle": "/car-detailing/colorado/rifle/",
+  "colorado/severance": "/car-detailing/colorado/severance/",
+  "colorado/sterling": "/car-detailing/colorado/sterling/",
+  "colorado/thornton": "/car-detailing/colorado/thornton/",
+  "colorado/wellington": "/car-detailing/colorado/wellington/",
+  "colorado/westminster": "/car-detailing/colorado/westminster/",
+  "colorado/windsor": "/car-detailing/colorado/windsor/"
  }
 }

@@ -1,5 +1,2 @@
 User-agent: *
-Allow: /
-Disallow: /search/
-Sitemap: https://yourtownpros.com/sitemap.xml
-Sitemap: https://yourtownpros.com/sitemap-priority.xml
+Disallow: /

@@ -1,0 +1,7 @@
+-- Batch A (2026-11-30): category_towns rows for the accounting-and-tax
+-- trade (one leg of the four-place trade registration: trades row,
+-- _routes.json prefix, adapter VERTICALS entry, category and town
+-- data). This file intentionally contains NO statements: category_towns
+-- rows are written per town holding a listing in the trade, the launch
+-- population is zero, and the future insert wave adds its towns in its
+-- own delta 03 when its listings land.

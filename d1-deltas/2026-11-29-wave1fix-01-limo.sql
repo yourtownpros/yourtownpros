@@ -1,0 +1,9 @@
+-- Wave 1 addendum: Limo category move (listings to new paths in Lane X move pattern) + redirects from lane-q4-preview (meta bump lives in 99-meta).
+UPDATE listings SET path = 'limo-and-transportation/303-limovan-boulder-boulder', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/303-limovan-boulder-boulder';
+INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/303-limovan-boulder-boulder', 'limo-and-transportation/303-limovan-boulder-boulder', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
+UPDATE listings SET path = 'limo-and-transportation/american-eagle-limousine-service-denver', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/american-eagle-limousine-service-denver';
+INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/american-eagle-limousine-service-denver', 'limo-and-transportation/american-eagle-limousine-service-denver', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
+UPDATE listings SET path = 'limo-and-transportation/directline-limo-centennial', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/directline-limo-centennial';
+INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/directline-limo-centennial', 'limo-and-transportation/directline-limo-centennial', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
+UPDATE listings SET path = 'limo-and-transportation/equity-limousine-lakewood', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/equity-limousine-lakewood';
+INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/equity-limousine-lakewood', 'limo-and-transportation/equity-limousine-lakewood', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;

@@ -362,6 +362,7 @@ function h1block(l, t) {
   try { attrs = JSON.parse(l.attrs_json || "[]"); } catch (e) { attrs = []; }
   if (Array.isArray(attrs) && attrs.includes("Family-owned")) badges += `<span class="badg52">Family-Owned</span>`;
   if (l.since != null && /^\d{4}$/.test(String(l.since))) badges = `<span class="badg52">Est. ${esc(String(l.since))}</span>` + badges;
+  if (Array.isArray(attrs) && attrs.includes("Permanently closed")) badges = `<span class="badg52 closed52">Permanently Closed</span>` + badges;
   if (badges) s += `<div class="badges52">${badges}</div>`;
   return s;
 }
@@ -1033,6 +1034,7 @@ function catCard(x, n, town, t) {
   c += `<h2><span class="rnum">${n}.</span> <a href="/${x.path}/">${esc(x.name)}</a></h2>`;
   const attrs = (() => { try { return JSON.parse(x.attrs_json || "[]"); } catch { return []; } })();
   if (Array.isArray(attrs) && attrs.includes("Family-owned")) c += `<div class="badges52"><span class="badg52">Family-Owned</span></div>`;
+  if (Array.isArray(attrs) && attrs.includes("Permanently closed")) c += `<div class="badges52"><span class="badg52 closed52">Permanently Closed</span></div>`;
   if (show) {
     c += `<div class="rrow57"><span class="rstars57">${svgStars(x.rating)}</span><span class="rmeta57"><strong>${Number(x.rating).toFixed(1)}</strong> (${x.review_count || 0} reviews) <span class="gsrc">${esc(x.rating_source || "Google")} rating</span></span></div>`;
   } else if (x.review_count) {

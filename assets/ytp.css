@@ -1028,14 +1028,6 @@ a.cs78:hover{border-color:#0e7a5f;color:#0e7a5f}
    (circle/line with stroke #fff, fill none); a CSS fill would break it. */
 .hgo57 svg{width:20px;height:20px;flex-shrink:0;display:block}
 .ytp-search-go svg{width:17px;height:17px;flex-shrink:0}
-.clearx62{
-  position:absolute;right:6px;top:50%;transform:translateY(-50%);
-  width:26px;height:26px;border-radius:999px;border:0;padding:0;
-  background:#E8F3EE;color:var(--ytp-green);cursor:pointer;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.clearx62 svg{width:11px;height:11px;fill:var(--ytp-green)}
-.clearx62:hover{background:#D8EAE0}
 @media (max-width:599px){
   .hgo57 span,.ytp-search-go span{display:none}
   .hgo57{padding:0 14px}

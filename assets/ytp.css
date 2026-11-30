@@ -1098,7 +1098,7 @@ a.cs78:hover{border-color:#0e7a5f;color:#0e7a5f}
    the spec asks for. PREVIEW CHECK: confirm the fade does not sit over
    the last category's dropdown hit area (it is pointer-events:none).
    -------------------------------------------------------------------------- */
-header.hdr57,.header-home{background:#fff}
+header.hdr57{background:#fff}
 header.hdr57 *,.fbdrop *,.udrop *,.catnav *{text-shadow:none}
 .fbdrop,.udrop{background:#fff;box-shadow:0 10px 30px rgba(18,33,46,.16);border:1px solid #E4E0D5;border-radius:10px}
 @media (max-width:767px){

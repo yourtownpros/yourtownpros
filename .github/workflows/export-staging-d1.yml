@@ -1,0 +1,94 @@
+name: Export staging D1 (scratch only)
+
+# STAGING ONLY. This workflow exists only on the preview-ui-rebuild branch
+# and must never be merged to main. It exports the staging database
+# yourtownpros-listings-scratch (the pre-prod database behind
+# ourtownpros.com) to a SQL file, kept as a GitHub Actions artifact for
+# 30 days: the database name is hardcoded below, there is no input for
+# it, and the first step fails the run unless the ref is
+# preview-ui-rebuild. It never touches the production database.
+#
+# Trigger: a push to preview-ui-rebuild that touches
+# scratch-exports/.trigger (GitHub can only dispatch workflows that
+# exist on the default branch, and this workflow never goes to the
+# default branch by the owner's order, so a branch-scoped push trigger
+# is the run mechanism, the same pattern as apply-staging-deltas.yml).
+# workflow_dispatch is kept for completeness.
+#
+# Created Dec 1, 2026 at the owner's order: a post-load known-good
+# export of the staging database, the copy that will migrate to
+# production on his yes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview-ui-rebuild]
+    paths:
+      - "scratch-exports/.trigger"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ytp-d1-scratch
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  D1_DATABASE: yourtownpros-listings-scratch
+
+jobs:
+  export-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ref guard (staging branch only)
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/preview-ui-rebuild" ]; then
+            echo "::error::This workflow may only run from preview-ui-rebuild (got $GITHUB_REF). Refusing."
+            exit 1
+          fi
+          echo "Ref guard passed: $GITHUB_REF"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wrangler (major version 4, pinned)
+        run: npm install --global wrangler@4
+
+      - name: Record staging counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrangler d1 execute "$D1_DATABASE" --remote --json \
+            --command "SELECT (SELECT COUNT(*) FROM listings) AS listings, (SELECT COUNT(*) FROM trades) AS trades, (SELECT COUNT(*) FROM field_facts) AS field_facts, (SELECT COUNT(*) FROM redirects) AS redirects, (SELECT value FROM meta WHERE key = 'dataset_version') AS dataset_version" \
+            | tee counts.json | jq '.[0].results[0]'
+          {
+            echo "## Staging D1 export"
+            echo ""
+            echo "Database: $D1_DATABASE"
+            echo ""
+            echo '```json'
+            jq -c '.[0].results[0]' counts.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Export the staging database to a SQL file
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y-%m-%d)"
+          mkdir -p staging-export
+          wrangler d1 export "$D1_DATABASE" --remote \
+            --output "staging-export/ytp-staging-d1-${stamp}.sql"
+          ls -la staging-export
+          echo "EXPORT_STAMP=${stamp}" >> "$GITHUB_ENV"
+
+      - name: Upload the export as an artifact (30 day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ytp-staging-d1-export-${{ env.EXPORT_STAMP }}
+          path: staging-export/*.sql
+          retention-days: 30
+          if-no-files-found: error

@@ -14,12 +14,16 @@
 //   3. A 2-segment path under a vertical whose second segment is a
 //      state slug (a state page, /<trade>/<state>/) also asks the
 //      render core first, with the same ASSETS fallback.
-//   4. Any other exactly-2-segment path under a vertical (a listing
+//   4. A 1-segment path naming a vertical or a state (a trade hub or
+//      a state hub), and a 2-segment path whose first segment is a
+//      state slug (a town hub), also ask the render core first, with
+//      the same ASSETS fallback.
+//   5. Any other exactly-2-segment path under a vertical (a listing
 //      page) first asks ASSETS. An existing static file is returned
 //      byte-identical and D1 is never touched. Only on an ASSETS 404
 //      is the render core called. A renderer 404 and any renderer
 //      error both return the ASSETS 404 outcome.
-//   5. Every other path shape delegates to ASSETS. (_routes.json
+//   6. Every other path shape delegates to ASSETS. (_routes.json
 //      already scopes invocation to the vertical prefixes below; the
 //      segment and vertical checks here are the same rules enforced
 //      in code.)
@@ -169,8 +173,14 @@ export async function onRequest(context) {
     segments.length === 2 &&
     VERTICALS.has(segments[0]) &&
     STATE_SLUGS.has(segments[1]);
+  const isHubShape =
+    isGet &&
+    segments.length === 1 &&
+    (VERTICALS.has(segments[0]) || STATE_SLUGS.has(segments[0]));
+  const isTownShape =
+    isGet && segments.length === 2 && STATE_SLUGS.has(segments[0]);
 
-  if (isCategoryShape || isStateShape) {
+  if (isCategoryShape || isStateShape || isHubShape || isTownShape) {
     try {
       const rendered = await renderer.fetch(request, env, context);
       if (

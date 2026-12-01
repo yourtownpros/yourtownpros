@@ -814,7 +814,7 @@ async function renderListing(db, path) {
   html = html.split("{{PATH}}").join(l.path);
   html = html.split("{{TRADE_SLUG}}").join(l.trade_slug);
   html = html.split("{{CITY}}").join(l.city);
-  return html;
+  return withAgeGate(html, l.trade_slug);
 }
 
 async function lookupRedirect(db, path) {
@@ -1258,7 +1258,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   let html = CATEGORY_TEMPLATE;
   html = html.split("{{CAT_HEAD}}").join(headHtml);
   html = html.split("{{CAT_MAIN}}").join(main + CAT_SCRIPTS);
-  return html;
+  return withAgeGate(html, tradeSlug);
 }
 
 // Client behavior for the server-rendered category page: filter rail,
@@ -1557,7 +1557,390 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   let html = CATEGORY_TEMPLATE;
   html = html.split("{{CAT_HEAD}}").join(headHtml);
   html = html.split("{{CAT_MAIN}}").join(main + stateScripts);
+  return withAgeGate(html, tradeSlug);
+}
+
+
+// Hub pages render from D1 (Nov 30 2026): the trade hub /<trade>/, the
+// state hub /<state>/, and the town hub /<state>/<town>/ join the
+// listing, category, and trade-state pages as renderer templates, so
+// every directory page type is data-driven and every hub carries the
+// same map component as the rest of the site. Each returns null when
+// its subject is unknown or has no gate-passing listings; the caller
+// then serves the static page, so no existing page can be taken down.
+// Counts use the same gate as everywhere else (leadHold + gateState),
+// computed from a light column set so a statewide hub stays one query.
+
+const HUB_COLS = "path, trade_slug, state, city, city_slug, name, rating, review_count, rating_source, publish_state, verified_fact_count, pin_source, lat, lng";
+
+async function hubRows(db, where, binds) {
+  const res = await db.prepare(`SELECT ${HUB_COLS} FROM listings WHERE ${where}`).bind(...binds).all();
+  const holdSet = await leadHold(db);
+  return (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) === "index");
+}
+
+function partnerCardHtml(pc) {
+  return `<div style="background:#fff;border:1.5px solid #0e7a5f;border-radius:12px;padding:16px 20px;margin:0 0 20px">` +
+    `<p style="margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#0e7a5f">SPONSORED · FEATURED</p>` +
+    `<h3 style="margin:0 0 6px">${esc(pc.name)}</h3>` +
+    `<p style="margin:0 0 8px">${esc(pc.blurb)}</p>` +
+    `<p style="margin:0"><a href="/${pc.profile_path}/">${esc(pc.link_text)}</a></p></div>`;
+}
+
+async function partnerForTrade(db, tradeSlug) {
+  try {
+    const pc = await db.prepare("SELECT * FROM partner_cards WHERE trade_slug = ? AND active = 1").bind(tradeSlug).first();
+    return pc ? partnerCardHtml(pc) : "";
+  } catch { return ""; }
+}
+
+// On state and town hubs, show the active partner whose trade has the
+// most gate-passing listings in scope (the static hubs carry one card).
+async function partnerForScope(db, rows) {
+  try {
+    const counts = new Map();
+    for (const x of rows) counts.set(x.trade_slug, (counts.get(x.trade_slug) || 0) + 1);
+    const pcs = await db.prepare("SELECT * FROM partner_cards WHERE active = 1").all();
+    let best = null, bestN = 0;
+    for (const pc of pcs.results || []) {
+      const c = counts.get(pc.trade_slug) || 0;
+      if (c > bestN) { best = pc; bestN = c; }
+    }
+    return best ? partnerCardHtml(best) : "";
+  } catch { return ""; }
+}
+
+function mapBounds(pts) {
+  const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+  let la0 = Math.max(Math.min(...lats) - 0.35, -90), ln0 = Math.min(Math.min(...lngs) - 0.35, 180);
+  let la1 = Math.min(Math.max(...lats) + 0.35, 90), ln1 = Math.max(Math.max(...lngs) + 0.35, -180);
+  if (la1 - la0 < 1.2) { la0 -= 0.4; la1 += 0.4; }
+  if (ln1 - ln0 < 1.2) { ln0 -= 0.4; ln1 += 0.4; }
+  return [la0, ln0, la1, ln1];
+}
+
+function bubbleMap(pts, jsonId, popupLabel) {
+  const [la0, ln0, la1, ln1] = mapBounds(pts);
+  const block =
+    `<div class="mappanel" style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;overflow:hidden;margin:0 0 20px"><div id="ytp-map" class="ytp-map"></div></div>` +
+    `<script type="application/json" id="${jsonId}">${pyJson(pts)}</script>`;
+  const scripts = STATE_SCRIPTS
+    .split("__BLAT0__").join(la0.toFixed(4)).split("__BLNG0__").join(ln0.toFixed(4))
+    .split("__BLAT1__").join(la1.toFixed(4)).split("__BLNG1__").join(ln1.toFixed(4))
+    .split("__POPUP_LABEL_JSON__").join(JSON.stringify(popupLabel))
+    .split('id="ytp-cities"').join(`id="${jsonId}"`);
+  return { block, scripts };
+}
+
+function hubHead({ title, desc, url, crumbs, faqs, ogImage }) {
+  let tt = title;
+  const jsonld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.item })) },
+      ...(faqs && faqs.length ? [{ "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
+    ],
+  };
+  return `<title>${esc(tt)}</title><meta name="description" content="${escAttr(desc)}">` +
+    `<link rel="canonical" href="${url}">` +
+    `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
+    `<meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros">` +
+    `<meta property="og:title" content="${escAttr(tt)}"><meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:url" content="${url}"><meta property="og:image" content="${ogImage || ""}">` +
+    `<meta name="twitter:card" content="summary_large_image">` +
+    `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">` +
+    `<script type="application/ld+json">${pyJson(jsonld)}</script>` +
+    `<style>#ytp-map{height:440px;border-radius:12px}.ytp-bub{background:rgba(14,122,95,.8);border:1.5px solid #0b5c46;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.75)}</style>`;
+}
+
+function hubShell(headHtml, mainHtml) {
+  let html = CATEGORY_TEMPLATE;
+  html = html.split("{{CAT_HEAD}}").join(headHtml);
+  html = html.split("{{CAT_MAIN}}").join(mainHtml);
   return html;
+}
+
+function topRatedList(rows, n) {
+  return rows.filter(catShowRating)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0))
+    .slice(0, n);
+}
+
+function topRatedHtml(list, placeOf) {
+  return list.map((x, i) =>
+    `<li style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eee9db">` +
+    `<span style="font-weight:800;color:#0e7a5f;min-width:26px">${i + 1}</span>` +
+    `<span style="flex:1"><strong>${esc(x.name)}</strong> <span style="color:#5a6a72">· ${esc(placeOf(x))}</span></span>` +
+    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} reviews</span></li>`).join("");
+}
+
+async function renderTradeHub(db, tradeSlug) {
+  const t = await db.prepare("SELECT * FROM trades WHERE trade_slug = ?").bind(tradeSlug).first();
+  if (!t) return null;
+  const rows = await hubRows(db, "trade_slug = ?", [tradeSlug]);
+  if (!rows.length) return null;
+  const statesRes = await db.prepare("SELECT * FROM states").all();
+  const stateBy = {};
+  for (const s of statesRes.results || []) stateBy[s.state] = s;
+  const townsRes = await db.prepare("SELECT state, city_slug, lat, lng FROM towns").all();
+  const townBy = {};
+  for (const tw of townsRes.results || []) townBy[`${tw.state}/${tw.city_slug}`] = tw;
+
+  const perState = new Map();
+  for (const x of rows) {
+    if (!perState.has(x.state)) perState.set(x.state, { n: 0, cities: new Set() });
+    const e = perState.get(x.state);
+    e.n++; e.cities.add(x.city_slug);
+  }
+  const stateList = [...perState.entries()]
+    .map(([code, e]) => ({ code, name: (stateBy[code] || {}).name || code, slug: (stateBy[code] || {}).state_slug || "", n: e.n, cities: e.cities.size }))
+    .filter((s) => s.slug)
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+
+  const cent = new Map();
+  for (const x of rows) {
+    const tw = townBy[`${x.state}/${x.city_slug}`];
+    if (tw && typeof tw.lat === "number") {
+      if (!cent.has(x.state)) cent.set(x.state, { la: 0, ln: 0, k: 0 });
+      const c = cent.get(x.state);
+      c.la += tw.lat; c.ln += tw.lng; c.k++;
+    }
+  }
+  const bubbles = stateList.filter((s) => cent.has(s.code))
+    .map((s) => { const c = cent.get(s.code); return { name: s.name, url: `/${tradeSlug}/${s.slug}/`, lat: c.la / c.k, lng: c.ln / c.k, n: s.n }; });
+
+  const lab = t.label, labLow = t.phrase || t.label.toLowerCase();
+  const n = rows.length, ns = stateList.length;
+  const topState = stateList[0];
+  const faqs = [
+    [`How many ${labLow} are listed on YourTownPros?`,
+     `${n} ${labLow} across ${ns} states. ${topState.name} has the most, with ${topState.n}.`],
+    [`How are ${labLow} ranked in each city?`,
+     "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more."],
+  ];
+  const partner = await partnerForTrade(db, tradeSlug);
+  const top10 = topRatedList(rows, 10);
+  const cards = stateList.map((s) =>
+    `<div class="card"><h3><a class="cardlink" href="/${tradeSlug}/${s.slug}/">${esc(lab)} in ${esc(s.name)}</a></h3>` +
+    `<div class="meta">${s.n} business${s.n === 1 ? "" : "es"} in ${s.cities} cit${s.cities === 1 ? "y" : "ies"}</div></div>`).join("");
+
+  let mapBlock = "", mapScripts = "";
+  if (bubbles.length) {
+    const mb = bubbleMap(bubbles, "ytp-cities", labLow);
+    mapBlock = `<h2>${esc(lab)} by state: the map</h2><p>Each bubble is a state, sized by how many ${esc(labLow)} it has. Tap a bubble for the count and a link to that state's page.</p>` + mb.block;
+    mapScripts = mb.scripts;
+  }
+  const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(lab)}</nav>` +
+    `<h1>${esc(lab)}</h1>` +
+    `<p class="sub">${n} businesses listed in ${ns} state${ns === 1 ? "" : "s"}.</p>` +
+    partner + mapBlock +
+    `<h2>Browse ${esc(labLow)} by state</h2><div class="grid">${cards}</div>` +
+    (top10.length ? `<h2>Top-rated ${esc(labLow)}</h2><ol style="list-style:none;margin:0;padding:0">${topRatedHtml(top10, (x) => `${x.city}, ${x.state}`)}</ol>` : "") +
+    `<h2>${esc(lab)} questions</h2>` + faqHtml +
+    `</main>`;
+  let title = `${lab}: ${n} Businesses in ${ns} States | YourTownPros`;
+  if (title.length > 60) title = `${lab} | YourTownPros`;
+  let desc = `Find ${n} ${labLow} across ${ns} states on a map, with verified addresses, hours and ratings where shown.`;
+  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  const url = `https://yourtownpros.com/${tradeSlug}/`;
+  const headHtml = hubHead({ title, desc, url, ogImage: t.og_image, faqs, crumbs: [
+    { name: "Home", item: "https://yourtownpros.com/" },
+    { name: lab, item: url },
+  ] });
+  return withAgeGate(hubShell(headHtml, main + mapScripts), tradeSlug);
+}
+
+async function renderStateHub(db, stateSlug) {
+  const stRow = await db.prepare("SELECT * FROM states WHERE state_slug = ?").bind(stateSlug).first();
+  if (!stRow) return null;
+  const rows = await hubRows(db, "state = ?", [stRow.state]);
+  if (!rows.length) return null;
+  const tradesRes = await db.prepare("SELECT * FROM trades").all();
+  const tradeBy = {};
+  for (const tr of tradesRes.results || []) tradeBy[tr.trade_slug] = tr;
+  const townsRes = await db.prepare("SELECT * FROM towns WHERE state_slug = ?").bind(stateSlug).all();
+  const townBy = {};
+  for (const tw of townsRes.results || []) townBy[tw.city_slug] = tw;
+
+  const perTown = new Map();
+  const perTrade = new Map();
+  for (const x of rows) {
+    perTown.set(x.city_slug, (perTown.get(x.city_slug) || 0) + 1);
+    if (!perTrade.has(x.trade_slug)) perTrade.set(x.trade_slug, { n: 0, cities: new Set() });
+    const e = perTrade.get(x.trade_slug);
+    e.n++; e.cities.add(x.city_slug);
+  }
+  const townList = [...perTown.entries()]
+    .map(([slug, cnt]) => ({ slug, name: (townBy[slug] || {}).city || rows.find((r) => r.city_slug === slug).city, n: cnt,
+      lat: townBy[slug] && typeof townBy[slug].lat === "number" ? townBy[slug].lat : null,
+      lng: townBy[slug] && typeof townBy[slug].lng === "number" ? townBy[slug].lng : null }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const tradeList = [...perTrade.entries()]
+    .map(([slug, e]) => ({ slug, label: (tradeBy[slug] || {}).label || slug, n: e.n, cities: e.cities.size }))
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+
+  const stName = stRow.name;
+  const n = rows.length;
+  const bubbles = townList.filter((c) => c.lat !== null)
+    .map((c) => ({ name: c.name, url: `/${stateSlug}/${c.slug}/`, lat: c.lat, lng: c.lng, n: c.n }));
+  const partner = await partnerForScope(db, rows);
+  const topTown = townList[0];
+  const faqs = [
+    [`How many businesses are listed in ${stName}?`,
+     `YourTownPros lists ${n} businesses across ${townList.length} ${stName} towns, in ${tradeList.length} trades.`],
+    [`Which ${stName} town has the most listed businesses?`,
+     `${topTown.name}, with ${topTown.n} listed businesses.` + (townList.length > 1 ? ` Next is ${townList[1].name} with ${townList[1].n}.` : "")],
+  ];
+  const cards = tradeList.map((tr) =>
+    `<div class="card"><h3><a class="cardlink" href="/${tr.slug}/${stateSlug}/">${esc(tr.label)} in ${esc(stName)}</a></h3>` +
+    `<div class="meta">${tr.n} business${tr.n === 1 ? "" : "es"} in ${tr.cities} cit${tr.cities === 1 ? "y" : "ies"}</div></div>`).join("");
+  const cityLinks = townList.slice().sort((a, b) => a.name.localeCompare(b.name))
+    .map((c) => `<a href="/${stateSlug}/${c.slug}/">${esc(c.name)}</a>`).join(" · ");
+
+  let mapBlock = "", mapScripts = "";
+  if (bubbles.length) {
+    const mb = bubbleMap(bubbles, "ytp-cities", "businesses");
+    mapBlock = `<h2>Businesses by town: the ${esc(stName)} map</h2><p>Each bubble is a town, sized by how many listed businesses it has. Tap a bubble for the count and a link to that town's page.</p>` + mb.block;
+    mapScripts = mb.scripts;
+  }
+  const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(stName)}</nav>` +
+    `<h1>${esc(stName)}</h1>` +
+    `<p class="sub">${n} local businesses listed.</p>` +
+    partner + mapBlock +
+    `<h2>Browse by trade in ${esc(stName)}</h2><div class="grid">${cards}</div>` +
+    `<h2>Cities in ${esc(stName)}</h2><p>${cityLinks}</p>` +
+    `<h2>About</h2><p>YourTownPros is a local directory. Listings show publicly available business information. Featured placements are labeled Sponsored.</p>` +
+    `<h2>${esc(stName)} questions</h2>` + faqHtml +
+    `</main>`;
+  let title = `Local Pros in ${stName}: ${n} Businesses in ${townList.length} Towns`;
+  if (title.length > 60) title = `Local Pros in ${stName} | YourTownPros`;
+  let desc = `Find local businesses across ${stName} by trade and town: ${n} listings in ${townList.length} towns, each with a phone number, plus addresses and ratings where shown.`;
+  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  const url = `https://yourtownpros.com/${stateSlug}/`;
+  const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [
+    { name: "Home", item: "https://yourtownpros.com/" },
+    { name: stName, item: url },
+  ] });
+  return hubShell(headHtml, main + mapScripts);
+}
+
+const TOWN_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>(function(){var el=document.getElementById("ytp-map");if(!el||typeof L==="undefined")return;
+var pins=[];var pEl=document.getElementById("ytp-townpins");if(pEl){try{pins=JSON.parse(pEl.textContent)||[]}catch(e){pins=[]}}
+var ctr=null;var cEl=document.getElementById("ytp-towncenter");if(cEl){try{ctr=JSON.parse(cEl.textContent)}catch(e){ctr=null}}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var map=L.map(el,{scrollWheelZoom:false});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+el.addEventListener("click",function(){if(map.scrollWheelZoom&&!map.scrollWheelZoom.enabled())map.scrollWheelZoom.enable()});
+if(window.matchMedia&&window.matchMedia("(max-width:767px)").matches&&map.dragging){map.dragging.disable();el.addEventListener("click",function(){map.dragging.enable()},{once:true})}
+var pts=[];
+pins.forEach(function(p){if(typeof p.lat!=="number"||typeof p.lng!=="number")return;pts.push([p.lat,p.lng]);
+var m=L.marker([p.lat,p.lng]).addTo(map);
+m.bindPopup("<strong>"+esc(p.name)+"</strong>"+(p.trade?"<br>"+esc(p.trade):"")+"<br><a href=\\""+esc(p.url)+"\\">View listing</a>")});
+if(pts.length>1){map.fitBounds(pts,{padding:[24,24]})}else if(pts.length===1){map.setView(pts[0],14)}else if(ctr){map.setView([ctr.lat,ctr.lng],12)}
+})();</script>`;
+
+async function renderTownHub(db, stateSlug, townSlug) {
+  const stRow = await db.prepare("SELECT * FROM states WHERE state_slug = ?").bind(stateSlug).first();
+  if (!stRow) return null;
+  const town = await db.prepare("SELECT * FROM towns WHERE state_slug = ? AND city_slug = ?").bind(stateSlug, townSlug).first();
+  if (!town) return null;
+  const rows = await hubRows(db, "state = ? AND city_slug = ?", [stRow.state, townSlug]);
+  if (!rows.length) return null;
+  const tradesRes = await db.prepare("SELECT * FROM trades").all();
+  const tradeBy = {};
+  for (const tr of tradesRes.results || []) tradeBy[tr.trade_slug] = tr;
+  const ctRes = await db.prepare("SELECT trade_slug FROM category_towns WHERE state_slug = ? AND city_slug = ?").bind(stateSlug, townSlug).all();
+  const servable = new Set((ctRes.results || []).map((r) => r.trade_slug));
+
+  const perTrade = new Map();
+  for (const x of rows) perTrade.set(x.trade_slug, (perTrade.get(x.trade_slug) || 0) + 1);
+  const tradeList = [...perTrade.entries()]
+    .map(([slug, cnt]) => ({ slug, label: (tradeBy[slug] || {}).label || slug, n: cnt }))
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+
+  const n = rows.length;
+  const partner = await partnerForScope(db, rows);
+  const pins = rows
+    .filter((x) => x.pin_source === "pin" && typeof x.lat === "number" && typeof x.lng === "number")
+    .sort((a, b) => (b.review_count || 0) - (a.review_count || 0))
+    .slice(0, 250)
+    .map((x) => ({ name: x.name, trade: (tradeBy[x.trade_slug] || {}).label || "", url: `/${x.path}/`, lat: x.lat, lng: x.lng }));
+  const center = typeof town.lat === "number" ? { lat: town.lat, lng: town.lng } : null;
+  const top10 = topRatedList(rows, 10);
+  const top3 = top10.slice(0, 3);
+  const faqs = [
+    [`How many businesses are listed in ${town.city}?`,
+     `YourTownPros lists ${n} businesses in ${town.city}, across ${tradeList.length} trades.`],
+  ];
+  if (top3.length) {
+    faqs.push([`What are the top-rated businesses in ${town.city}?`,
+      top3.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} reviews`).join("; ") + "."]);
+  }
+  const tradesHtml = tradeList.map((tr) =>
+    `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${tr.n}</li>`).join("");
+  const mapBlock =
+    `<h2>Businesses in ${esc(town.city)}: the map</h2>` +
+    `<p>Pins show listings with a verified street address.</p>` +
+    `<div class="mappanel" style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;overflow:hidden;margin:0 0 20px"><div id="ytp-map" class="ytp-map"></div></div>` +
+    `<script type="application/json" id="ytp-townpins">${pyJson(pins)}</script>` +
+    (center ? `<script type="application/json" id="ytp-towncenter">${pyJson(center)}</script>` : "");
+  const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${stateSlug}/">${esc(stRow.name)}</a> / ${esc(town.city)}</nav>` +
+    `<h1>${esc(town.city)}, ${stRow.state}</h1>` +
+    `<p class="sub">${n} local businesses listed in ${esc(town.city)}.</p>` +
+    partner + mapBlock +
+    `<h2>Trades in ${esc(town.city)}</h2><ul>${tradesHtml}</ul>` +
+    (top10.length ? `<h2>Top-rated in ${esc(town.city)}</h2><ol style="list-style:none;margin:0;padding:0">${topRatedHtml(top10, (x) => (tradeBy[x.trade_slug] || {}).label || "")}</ol>` : "") +
+    `<h2>${esc(town.city)} questions</h2>` + faqHtml +
+    `</main>`;
+  let title = `Local Pros in ${town.city}, ${stRow.state}: ${n} Businesses | YourTownPros`;
+  if (title.length > 60) title = `Local Pros in ${town.city}, ${stRow.state} | YourTownPros`;
+  let desc = `Find ${n} local businesses in ${town.city}, ${stRow.state} across ${tradeList.length} trades, with phone numbers, addresses and ratings where shown.`;
+  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  const url = `https://yourtownpros.com/${stateSlug}/${townSlug}/`;
+  const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [
+    { name: "Home", item: "https://yourtownpros.com/" },
+    { name: stRow.name, item: `https://yourtownpros.com/${stateSlug}/` },
+    { name: town.city, item: url },
+  ] });
+  return hubShell(headHtml, main + TOWN_SCRIPTS);
+}
+
+// Age gates (registry values from the wave v3 trade registry): pages in
+// these trades render behind a confirmation overlay. The visitor's
+// answer is kept in localStorage per trade; the content itself stays in
+// the page, the overlay is presentational.
+const AGE_GATES = {
+  "cannabis-dispensaries": { age: 21, label: "Cannabis Dispensaries" },
+  "psilocybin-healing-centers": { age: 21, label: "Psilocybin Healing Centers" },
+  "casinos": { age: 21, label: "Casinos" },
+  "adult-entertainment": { age: 18, label: "Adult Entertainment" },
+};
+
+function withAgeGate(html, tradeSlug) {
+  const g = AGE_GATES[tradeSlug];
+  if (!g) return html;
+  const gate =
+    `<div id="ytp-agegate" style="position:fixed;inset:0;z-index:9999;background:rgba(10,20,16,.72);display:flex;align-items:center;justify-content:center;padding:20px">` +
+    `<div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:28px;text-align:center">` +
+    `<p style="font-weight:800;letter-spacing:.08em;color:#0e7a5f;margin:0 0 8px">AGE-RESTRICTED SECTION</p>` +
+    `<h2 style="margin:0 0 10px">${esc(g.label)}</h2>` +
+    `<p style="color:#41525c;margin:0 0 18px">You must be ${g.age} or older to view this section.</p>` +
+    `<button id="ytp-age-yes" type="button" style="background:#0e7a5f;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-size:16px;font-weight:700;cursor:pointer">I am ${g.age} or older</button>` +
+    `<p style="margin:14px 0 0"><a href="/">Leave this section</a></p>` +
+    `</div></div>` +
+    `<script>(function(){var k="ytp-age-${tradeSlug}";var e=document.getElementById("ytp-agegate");if(!e)return;` +
+    `try{if(localStorage.getItem(k)==="1"){e.remove();return}}catch(_){}` +
+    `document.getElementById("ytp-age-yes").addEventListener("click",function(){try{localStorage.setItem(k,"1")}catch(_){}e.remove()});})();</script>`;
+  if (html.includes("</body>")) return html.replace("</body>", gate + "</body>");
+  return html + gate;
 }
 
 
@@ -1566,6 +1949,31 @@ export default {
     const url = new URL(request.url);
     const m = LISTING_PATH.exec(url.pathname);
     if (!m) {
+      // Hub paths render from D1 (Nov 30 2026): a 1-segment path is a
+      // trade hub or a state hub. Same fail-open rule: a null render or
+      // any fault serves the static page.
+      const segs = url.pathname.split("/").filter((s) => s.length > 0);
+      if (segs.length === 1 && request.method === "GET") {
+        try {
+          const c3 = defaultCache();
+          let key3 = null;
+          if (c3) {
+            key3 = cacheKeyFor(url, await datasetVersion(env.DB));
+            const hit3 = await cacheMatch(c3, key3);
+            if (hit3) return hit3;
+          }
+          let hubHtml = null;
+          try { hubHtml = await renderTradeHub(env.DB, segs[0]); } catch { hubHtml = null; }
+          if (hubHtml === null) {
+            try { hubHtml = await renderStateHub(env.DB, segs[0]); } catch { hubHtml = null; }
+          }
+          if (hubHtml !== null) {
+            const hres = new Response(hubHtml, { headers: PAGE_HEADERS });
+            if (c3) await cachePut(c3, key3, hres.clone(), ctx);
+            return hres;
+          }
+        } catch { /* fall through to the static page */ }
+      }
       // Category paths render from D1 (Nov 30 2026: the Item 105 gate
       // is retired; every trade/state/city with data renders). Fail
       // open to the static page on any render fault or empty result,
@@ -1621,6 +2029,16 @@ export default {
           const sres = new Response(stHtml, { headers: LISTING_HEADERS });
           if (cache) await cachePut(cache, cacheKey, sres.clone(), ctx);
           return sres;
+        }
+      } catch { /* fall through to the static page */ }
+      // Town hub: /<state>/<town>/ renders from D1 when the first
+      // segment is a state slug and the second is a town in it.
+      try {
+        const thHtml = await renderTownHub(env.DB, m[1], m[2]);
+        if (thHtml !== null) {
+          const tres = new Response(thHtml, { headers: LISTING_HEADERS });
+          if (cache) await cachePut(cache, cacheKey, tres.clone(), ctx);
+          return tres;
         }
       } catch { /* fall through to the static page */ }
       // Unknown slug: pass through (static 404 there), and negative-cache

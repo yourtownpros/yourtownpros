@@ -7,6 +7,7 @@
 .smap-load[hidden]{display:none}
 @keyframes smapsk{from{background-position:180% 0}to{background-position:-20% 0}}
 .sempty{background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:14px 0}
+.skelcard{background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:14px 0}.skline{height:12px;border-radius:6px;background:#e9e5da;margin:10px 0;animation:skpulse 1.2s ease-in-out infinite}.skline.w60{width:60%}.skline.w40{width:40%}.skline.w80{width:80%}@keyframes skpulse{0%,100%{opacity:.55}50%{opacity:1}}
 .sempty p{margin:6px 0}
 .stownlist{columns:2;column-gap:32px;margin:12px 0}
 .stownlist a{display:block;padding:4px 0;break-inside:avoid}
@@ -261,7 +262,7 @@ function srchSummary(res, label, town, st) {
 }
 (function () {
   var P = new URLSearchParams(location.search);
-  var v = (P.get("v") || "").trim(),
+  var v = (P.get("v") || P.get("trade") || "").trim(),
       qRaw = (P.get("q") || "").trim(),
       townQ = (P.get("city") || "").trim(),
       stQ = (P.get("state") || "").trim();
@@ -444,7 +445,22 @@ function srchSummary(res, label, town, st) {
         tie = false; } else if (d === bd) tie = true; } }
     return (best && !tie) ? best : null; }
   function showSkel(on) {
-    if (mapLoadEl) mapLoadEl.hidden = !on; }
+    if (mapLoadEl) mapLoadEl.hidden = !on;
+    if (!listEl) return;
+    if (on) {
+      if (!listEl.querySelector(".skelwrap") &&
+          !listEl.querySelector("article")) {
+        var sk = "";
+        for (var i = 0; i < 6; i++) sk += '<div class="skelcard">' +
+          '<div class="skline w60"></div><div class="skline w40"></div>' +
+          '<div class="skline w80"></div></div>';
+        listEl.innerHTML = '<div class="skelwrap" aria-hidden="true">' +
+          sk + "</div>";
+      }
+    } else {
+      var old = listEl.querySelector(".skelwrap");
+      if (old) old.remove();
+    } }
   function hideMap() {
     if (mapWrap) mapWrap.style.display = "none";
     showSkel(false); }
@@ -625,7 +641,7 @@ function srchSummary(res, label, town, st) {
     var st = ytpOpenNow54(pl.h, pl.tz);
     return !!(st && st.open); }
   function passF(p) { var r = p.row;
-    if (F.rate && !(r.rating != null && r.rating >= F.rate))
+    if (F.rate && !(r.rating != null && r.rating >= F.rate && (parseInt(r.reviews, 10) || 0) > 0))
       return false;
     if (F.rev && !((r.reviews || 0) > 0)) return false;
     if (F.claim && !r.claimed) return false;

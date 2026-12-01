@@ -1019,13 +1019,10 @@ const CATEGORY_TEMPLATE = CAT_HEADER + "\n{{CAT_MAIN}}\n" + CAT_FOOTER;
 // in the facts block come only from rows whose hours_json parses as a
 // full week through parseHours, the same rule the listing renderer uses.
 const CATEGORY_PATH = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/;
-const CATEGORY_GATE = new Set([
-  "plumbers/colorado/denver",
-  "hvac/colorado/denver",
-  "electricians/colorado/denver",
-  "bakeries-and-cafes/colorado/boulder",
-  "lawn-and-landscaping/colorado/denver",
-]);
+// CATEGORY_GATE retired Nov 30 2026: every category path renders from
+// D1 now. renderCategory fails open (returns null) when a town has no
+// data, and the caller serves the static page, so removing the
+// allowlist cannot take any page down.
 const CAT_GLYPHS = { "bakeries-and-cafes": "☕", "plumbers": "⚒", "electricians": "⚡", "hvac": "❄", "roofing": "▲", "painting": "■", "lawn-and-landscaping": "❀", "handyman": "⚒", "locksmiths": "⚿", "cleaners": "✨", "florists": "⚘", "auto-repair": "⚙", "towing": "➤", "auto-glass": "▣", "hair-salons": "✂", "barbers": "☰", "nails": "✧", "med-spas": "✶", "spas": "✿", "massage": "❁", "tanning": "☀", "fitness": "✩", "dance-studios": "♫", "bookstores": "❧", "jewelry": "★", "pet-grooming": "🐾", "pet-boarding": "⌂", "veterinary": "✚", "tattoo": "✦" };
 const CAT_STAR = "M12 2.5l2.95 6.36 6.95.72-5.18 4.66 1.4 6.83L12 17.6l-6.12 3.47 1.4-6.83L2.1 9.58l6.95-.72z";
 
@@ -1159,6 +1156,20 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     facts.push(`<p>${esc(t.label)} are also listed in ${near.slice(0, 3).map(([d, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(r.city)}</a> (${Math.round(d)} mi)`).join(", ")}.</p>`);
   }
 
+  const catPhrase = t.phrase || t.label.toLowerCase();
+  const catFaqs = [
+    [`How many ${catPhrase} are listed in ${city}, ${st}?`,
+     `${n} ${catPhrase} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
+  ];
+  if (top.length) {
+    catFaqs.push([`Who are the top-rated ${catPhrase} in ${city}, ${st}?`,
+      top.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} reviews`).join("; ") + "."]);
+  }
+  catFaqs.push([`How are ${catPhrase} in ${city}, ${st} ranked?`,
+    "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more. The Sort control can reorder the list by rating, review count, or distance."]);
+  const faqBlock = `<section class="faq57"><h2>Frequently asked questions</h2>` +
+    catFaqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("") + `</section>`;
+
   const cards = rows.map((x, i) => catCard(x, i + 1, town, t)).join("");
   const pins = rows
     .filter((x) => x.pin_source === "pin" && x.lat != null && x.lng != null)
@@ -1209,7 +1220,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<div id="results-list">${cards}</div>` +
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
-    sibBlock + nearBlock +
+    sibBlock + nearBlock + faqBlock +
     `</div><aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside></div>` +
     `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
@@ -1228,6 +1239,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
       ] },
       { "@type": "ItemList", name: `Top-rated ${t.label} in ${city}, ${st}`, numberOfItems: n,
         itemListElement: rows.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: `https://yourtownpros.com/${x.path}/` })) },
+      { "@type": "FAQPage", mainEntity: catFaqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };
   const headHtml =
@@ -1359,19 +1371,222 @@ ytpOnReady(function(A){
 });
 </script>`;
 
+// State pages render from D1 (Nov 30 2026): /<trade>/<state>/ shows the
+// trade across one state: a verified-facts strip, a city bubble map on
+// the same Leaflet/OpenStreetMap component as every other page (the
+// only difference is the overlay: bubbles sized by listing count
+// instead of business pins), top cities, a statewide top 10, popular
+// services, and a generated FAQ. Counts use the same gate as the city
+// renderer (lead-hold filtered, gateState index only), so a state page
+// can never disagree with its city pages. Returns null when the trade
+// or state is unknown or has no index listings; the caller then serves
+// the static page, so nothing that exists today can be taken down.
+const STATE_JUNK_SERVICES = new Set(["terms of service", "privacy policy", "contact us", "about us", "home", "services", "menu", "book now", "learn more", "read more", "gift cards", "specials", "gallery", "reviews", "testimonials"]);
+
+const STATE_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>(function(){var el=document.getElementById("ytp-map");if(!el||typeof L==="undefined")return;
+var cities=[];var pEl=document.getElementById("ytp-cities");if(pEl){try{cities=JSON.parse(pEl.textContent)||[]}catch(e){cities=[]}}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var POPUP_LABEL=__POPUP_LABEL_JSON__;
+var map=L.map(el,{scrollWheelZoom:false,zoomSnap:0,zoomDelta:.5});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+el.addEventListener("click",function(){if(map.scrollWheelZoom&&!map.scrollWheelZoom.enabled())map.scrollWheelZoom.enable()});
+if(window.matchMedia&&window.matchMedia("(max-width:767px)").matches&&map.dragging){map.dragging.disable();el.addEventListener("click",function(){map.dragging.enable()},{once:true})}
+cities.slice().sort(function(a,b){return a.n-b.n}).forEach(function(c){if(typeof c.lat!=="number"||typeof c.lng!=="number")return;
+var d=Math.round(Math.min(40,8+Math.sqrt(c.n)*3.0));var fs=d>=26?13:(d>=20?11:9);var label=d>=18?c.n:"";
+var m=L.marker([c.lat,c.lng],{zIndexOffset:c.n*10,icon:L.divIcon({className:"",html:'<div class="ytp-bub" style="width:'+d+'px;height:'+d+'px;font-size:'+fs+'px">'+label+'</div>',iconSize:[d,d],iconAnchor:[Math.round(d/2),Math.round(d/2)]})}).addTo(map);
+m.bindPopup("<strong>"+esc(c.name)+"</strong><br>"+c.n+" "+esc(POPUP_LABEL)+"<br><a href=\\""+esc(c.url)+"\\">View city page</a>")});
+map.fitBounds([[__BLAT0__,__BLNG0__],[__BLAT1__,__BLNG1__]],{padding:[10,10]});map.setMinZoom(Math.max(4,map.getZoom()-1));
+})();</script>`;
+
+async function renderStatePage(db, tradeSlug, stateSlug) {
+  const t = await db.prepare("SELECT * FROM trades WHERE trade_slug = ?").bind(tradeSlug).first();
+  if (!t) return null;
+  const stRow = await db.prepare("SELECT * FROM states WHERE state_slug = ?").bind(stateSlug).first();
+  if (!stRow) return null;
+  const res = await db.prepare(
+    "SELECT * FROM listings WHERE trade_slug = ? AND state = ? " +
+    "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC")
+    .bind(tradeSlug, stRow.state).all();
+  const holdSet = await leadHold(db);
+  const rows = (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) === "index");
+  if (!rows.length) return null;
+
+  const byCity = new Map();
+  for (const x of rows) {
+    if (!byCity.has(x.city_slug)) byCity.set(x.city_slug, []);
+    byCity.get(x.city_slug).push(x);
+  }
+  const slugs = [...byCity.keys()];
+  const twRes = await db.prepare(
+    `SELECT * FROM towns WHERE state_slug = ? AND city_slug IN (${slugs.map(() => "?").join(",")})`)
+    .bind(stateSlug, ...slugs).all();
+  const townBy = {};
+  for (const tw of twRes.results || []) townBy[tw.city_slug] = tw;
+  const cities = slugs.map((slug) => {
+    const tw = townBy[slug];
+    return {
+      slug,
+      name: tw ? tw.city : byCity.get(slug)[0].city,
+      n: byCity.get(slug).length,
+      lat: tw && typeof tw.lat === "number" ? tw.lat : null,
+      lng: tw && typeof tw.lng === "number" ? tw.lng : null,
+      url: `/${tradeSlug}/${stateSlug}/${slug}/`,
+    };
+  }).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+
+  const n = rows.length;
+  const lab = t.label;
+  const labLow = t.phrase || t.label.toLowerCase();
+  const stName = stRow.name;
+  const naddr = rows.filter((x) => x.address && String(x.address).trim()).length;
+  const nhours = rows.filter((x) => { try { const h = JSON.parse(x.hours_json || "null"); return Array.isArray(h) && h.length > 0; } catch { return false; } }).length;
+  const nweb = rows.filter((x) => x.website && String(x.website).trim()).length;
+  const pct = (v) => (n ? Math.round((100 * v) / n) : 0);
+
+  const top10 = rows.filter(catShowRating)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0))
+    .slice(0, 10);
+
+  const svcCount = new Map();
+  for (const x of rows) {
+    let arr = null;
+    try { arr = JSON.parse(x.services_json || "null"); } catch { arr = null; }
+    if (!Array.isArray(arr)) continue;
+    for (const s of arr) {
+      if (typeof s !== "string" || !s.trim()) continue;
+      const w = s.trim();
+      if (STATE_JUNK_SERVICES.has(w.toLowerCase())) continue;
+      svcCount.set(w, (svcCount.get(w) || 0) + 1);
+    }
+  }
+  let chips = [...svcCount.entries()].filter(([, c]) => c >= 2)
+    .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([s]) => s);
+  if (chips.length < 3) chips = [];
+
+  const mapped = cities.filter((c) => c.lat !== null && c.lng !== null);
+  let mapBlock = "", stateScripts = "";
+  if (mapped.length) {
+    const lats = mapped.map((c) => c.lat), lngs = mapped.map((c) => c.lng);
+    let la0 = Math.max(Math.min(...lats) - 0.35, -90), ln0 = Math.min(Math.min(...lngs) - 0.35, 180);
+    let la1 = Math.min(Math.max(...lats) + 0.35, 90), ln1 = Math.max(Math.max(...lngs) + 0.35, -180);
+    if (la1 - la0 < 1.2) { la0 -= 0.4; la1 += 0.4; }
+    if (ln1 - ln0 < 1.2) { ln0 -= 0.4; ln1 += 0.4; }
+    const citiesJson = mapped.map((c) => ({ name: c.name, url: c.url, lat: c.lat, lng: c.lng, n: c.n }));
+    mapBlock =
+      `<h2>${esc(lab)} by city: the ${esc(stName)} map</h2>` +
+      `<p>Each bubble is a city, sized by how many ${esc(labLow)} it has. Tap a bubble for the count and a link to that city's page.</p>` +
+      `<div class="mappanel" style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;overflow:hidden;margin:0 0 20px"><div id="ytp-map" class="ytp-map"></div></div>` +
+      `<script type="application/json" id="ytp-cities">${pyJson(citiesJson)}</script>`;
+    stateScripts = STATE_SCRIPTS
+      .split("__BLAT0__").join(la0.toFixed(4)).split("__BLNG0__").join(ln0.toFixed(4))
+      .split("__BLAT1__").join(la1.toFixed(4)).split("__BLNG1__").join(ln1.toFixed(4))
+      .split("__POPUP_LABEL_JSON__").join(JSON.stringify(labLow));
+  }
+
+  const topCity = cities[0];
+  const faqs = [
+    [`How many ${labLow} are in ${stName}?`,
+     `YourTownPros lists ${n} ${labLow} across ${cities.length} ${stName} cities, including ${topCity.n} in ${topCity.name}.`],
+    [`Which ${stName} city has the most ${labLow}?`,
+     `${topCity.name}, with ${topCity.n} listed ${labLow}.` + (cities.length > 1 ? ` Next is ${cities[1].name} with ${cities[1].n}.` : "")],
+    [`How does YourTownPros verify these listings?`,
+     `We check each listing against public sources. In ${stName}, ${naddr} of the ${n} ${labLow} have a verified street address, ${nhours} have verified hours, and ${nweb} have a website on file.`],
+  ];
+
+  const cards = cities.map((c) =>
+    `<div class="card"><h3><a class="cardlink" href="${c.url}">${esc(lab)} in ${esc(c.name)}</a></h3>` +
+    `<div class="meta">${c.n} pro${c.n === 1 ? "" : "s"} listed</div></div>`).join("");
+  const top10Html = top10.map((x, i) =>
+    `<li style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eee9db">` +
+    `<span style="font-weight:800;color:#0e7a5f;min-width:26px">${i + 1}</span>` +
+    `<span style="flex:1"><strong>${esc(x.name)}</strong> <span style="color:#5a6a72">· ${esc(x.city)}</span></span>` +
+    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} reviews</span></li>`).join("");
+  const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
+  const chipsHtml = chips.map((s) =>
+    `<span style="display:inline-block;background:#eef4f1;border:1px solid #d7e4dc;color:#12212e;border-radius:999px;padding:6px 14px;margin:0 8px 8px 0;font-size:14px">${esc(s)}</span>`).join("");
+
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${tradeSlug}/">${esc(lab)}</a> / ${esc(stName)}</nav>` +
+    `<h1>${esc(lab)} in ${esc(stName)}</h1>` +
+    `<p class="sub">${n} businesses listed in ${cities.length} cities.</p>` +
+    `<div style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:0 0 20px">` +
+    `<h2 style="margin:0 0 10px">What we verified in ${esc(stName)}</h2>` +
+    `<div style="display:flex;flex-wrap:wrap;gap:24px">` +
+    `<div><strong style="font-size:22px">${n}</strong><br><span style="color:#5a6a72">${esc(labLow)} listed</span></div>` +
+    `<div><strong style="font-size:22px">${naddr} (${pct(naddr)}%)</strong><br><span style="color:#5a6a72">verified street address</span></div>` +
+    `<div><strong style="font-size:22px">${nhours} (${pct(nhours)}%)</strong><br><span style="color:#5a6a72">verified hours</span></div>` +
+    `<div><strong style="font-size:22px">${nweb} (${pct(nweb)}%)</strong><br><span style="color:#5a6a72">website on file</span></div>` +
+    `</div></div>` +
+    mapBlock +
+    `<h2>Top cities for ${esc(labLow)}</h2><div class="grid">${cards}</div>` +
+    (top10.length ? `<h2>${esc(stName)}'s top-rated ${esc(labLow)}</h2><ol style="list-style:none;margin:0;padding:0">${top10Html}</ol>` : "") +
+    (chips.length ? `<h2>Popular ${esc(labLow)} services in ${esc(stName)}</h2><p>${chipsHtml}</p>` : "") +
+    `<h2>${esc(stName)} ${esc(labLow)} questions</h2>` + faqHtml +
+    `</main>`;
+
+  let title = `${lab} in ${stName}: ${n} Businesses by City | YourTownPros`;
+  if (title.length > 60) title = `${lab} in ${stName} | YourTownPros`;
+  let desc = `Compare ${n} ${labLow} across ${cities.length} ${stName} cities on a state map, with verified addresses, hours and the top-rated ${labLow} in ${stName}.`;
+  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/`;
+  const jsonld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://yourtownpros.com/" },
+        { "@type": "ListItem", position: 2, name: lab, item: `https://yourtownpros.com/${tradeSlug}/` },
+        { "@type": "ListItem", position: 3, name: stName, item: url },
+      ] },
+      { "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    ],
+  };
+  const headHtml =
+    `<title>${esc(title)}</title><meta name="description" content="${escAttr(desc)}">` +
+    `<link rel="canonical" href="${url}">` +
+    `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
+    `<meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros">` +
+    `<meta property="og:title" content="${escAttr(title)}"><meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:url" content="${url}"><meta property="og:image" content="${t.og_image || ""}">` +
+    `<meta name="twitter:card" content="summary_large_image">` +
+    `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">` +
+    `<script type="application/ld+json">${pyJson(jsonld)}</script>` +
+    `<style>#ytp-map{height:440px;border-radius:12px}.ytp-bub{background:rgba(14,122,95,.8);border:1.5px solid #0b5c46;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;box-shadow:0 0 0 2px rgba(255,255,255,.75)}</style>`;
+
+  let html = CATEGORY_TEMPLATE;
+  html = html.split("{{CAT_HEAD}}").join(headHtml);
+  html = html.split("{{CAT_MAIN}}").join(main + stateScripts);
+  return html;
+}
+
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const m = LISTING_PATH.exec(url.pathname);
     if (!m) {
-      // Item 105 Step 1: gated category paths render from D1; anything
-      // else keeps the static pass-through. Fail open to the static
-      // page on any render fault or empty result.
+      // Category paths render from D1 (Nov 30 2026: the Item 105 gate
+      // is retired; every trade/state/city with data renders). Fail
+      // open to the static page on any render fault or empty result,
+      // so a town the renderer cannot serve keeps its static page.
+      // Renders are cached under the dataset version, like listings.
       const cm = CATEGORY_PATH.exec(url.pathname);
-      if (cm && CATEGORY_GATE.has(`${cm[1]}/${cm[2]}/${cm[3]}`)) {
+      if (cm) {
         try {
+          const c2 = request.method === "GET" ? defaultCache() : null;
+          let key2 = null;
+          if (c2) {
+            key2 = cacheKeyFor(url, await datasetVersion(env.DB));
+            const hit2 = await cacheMatch(c2, key2);
+            if (hit2) return hit2;
+          }
           const catHtml = await renderCategory(env.DB, cm[1], cm[2], cm[3]);
-          if (catHtml !== null) return new Response(catHtml, { headers: PAGE_HEADERS });
+          if (catHtml !== null) {
+            const cres = new Response(catHtml, { headers: PAGE_HEADERS });
+            if (c2) await cachePut(c2, key2, cres.clone(), ctx);
+            return cres;
+          }
         } catch { /* fall through to the static page */ }
       }
       return fetch(request); // not listing-shaped: static origin serves it
@@ -1396,6 +1611,18 @@ export default {
     }
     const html = await renderListing(env.DB, path);
     if (html === null) {
+      // State page: /<trade>/<state>/ renders from D1 when the second
+      // segment is a state slug for an existing trade. A null render
+      // falls through to the static page below, same as an unknown
+      // listing slug, so an existing static state page is never lost.
+      try {
+        const stHtml = await renderStatePage(env.DB, m[1], m[2]);
+        if (stHtml !== null) {
+          const sres = new Response(stHtml, { headers: LISTING_HEADERS });
+          if (cache) await cachePut(cache, cacheKey, sres.clone(), ctx);
+          return sres;
+        }
+      } catch { /* fall through to the static page */ }
       // Unknown slug: pass through (static 404 there), and negative-cache
       // the 404 outcome so repeated probes cost no render and no D1 read.
       const originRes = await fetch(request);

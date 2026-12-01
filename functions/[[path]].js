@@ -1,20 +1,28 @@
 // YourTownPros Pages Function adapter. Renderer rollout plan 2026-11-15,
-// section 1.2. This file is the only new logic in the serving change; the
-// render core lives in ./_renderer.mjs (generated, do not edit there).
+// section 1.2, extended Nov 30 2026 for D1-templated category and state
+// pages. The render core lives in ./_renderer.mjs (generated, do not
+// edit there).
 //
 // Behavior, in order:
 //   1. Non-GET/HEAD requests delegate to the Pages asset store (ASSETS).
-//   2. Paths with 3 or more segments (category pages and deeper) delegate
-//      to ASSETS. D1 is never read for them.
-//   3. An exactly-2-segment path under an included vertical first asks
-//      ASSETS. An existing static file is returned byte-identical and D1
-//      is never touched. Only on an ASSETS 404 is the render core called.
-//   4. A renderer 404 (slug not in D1) and any renderer error both return
-//      the ASSETS 404 outcome: the site's not-found page. The render layer
-//      can never take a static path down with it.
-//   5. Every other path shape delegates to ASSETS. (_routes.json already
-//      scopes invocation to the vertical prefixes below; the segment and
-//      vertical checks here are the same rules enforced in code.)
+//   2. A 3-segment path under an included vertical (a category page,
+//      /<trade>/<state>/<city>/) asks the render core first. A rendered
+//      page is served; a renderer 404 or any renderer error falls back
+//      to ASSETS, so a town the renderer cannot serve keeps its static
+//      page byte-identical, and the render layer can never take a
+//      static path down with it.
+//   3. A 2-segment path under a vertical whose second segment is a
+//      state slug (a state page, /<trade>/<state>/) also asks the
+//      render core first, with the same ASSETS fallback.
+//   4. Any other exactly-2-segment path under a vertical (a listing
+//      page) first asks ASSETS. An existing static file is returned
+//      byte-identical and D1 is never touched. Only on an ASSETS 404
+//      is the render core called. A renderer 404 and any renderer
+//      error both return the ASSETS 404 outcome.
+//   5. Every other path shape delegates to ASSETS. (_routes.json
+//      already scopes invocation to the vertical prefixes below; the
+//      segment and vertical checks here are the same rules enforced
+//      in code.)
 //
 // The vertical list is generated from the generator's TAXONOMY plus its
 // HOUSE_VERTS (package of record: ytpgen s02_data_tables.py) and the
@@ -29,51 +37,33 @@ const VERTICALS = new Set([
   "interior-designers",
   "hotels",
   "home-builders",
-  "american-restaurants",
-  "asian-restaurants",
   "auto-glass",
   "auto-repair",
   "bakeries-and-cafes",
   "barbers",
   "bars",
-  "bbq",
   "bookstores",
-  "breakfast-and-brunch",
-  "burgers",
   "car-detailing",
-  "chinese-restaurants",
   "chiropractors",
   "cleaners",
   "concrete-contractors",
   "dance-studios",
-  "delis-and-sandwich-shops",
   "dentists",
-  "diners",
   "electricians",
-  "fast-food",
   "fitness",
   "flooring",
   "florists",
-  "food-trucks",
-  "french-restaurants",
   "hair-salons",
   "handyman",
   "hvac",
-  "indian-restaurants",
-  "italian-restaurants",
-  "japanese-restaurants",
   "jewelry",
   "kitchen-remodelers",
-  "korean-restaurants",
-  "latin-american-restaurants",
   "lawn-and-landscaping",
   "limo-and-transportation",
   "locksmiths",
   "martial-arts",
   "massage",
   "med-spas",
-  "mediterranean-restaurants",
-  "mexican-restaurants",
   "movers",
   "nails",
   "natural-skincare",
@@ -85,21 +75,30 @@ const VERTICALS = new Set([
   "pet-boarding",
   "pet-grooming",
   "photographers",
-  "pizzerias",
   "plumbers",
   "restaurants",
   "roofing",
-  "seafood-restaurants",
   "spas",
-  "steakhouses",
   "tanning",
   "tattoo",
-  "thai-restaurants",
   "towing",
   "tree-service",
   "veterinary",
-  "vietnamese-restaurants",
   "website-design",
+]);
+
+// State slugs from the D1 states table (50 states + Puerto Rico).
+const STATE_SLUGS = new Set([
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+  "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana",
+  "maine", "maryland", "massachusetts", "michigan", "minnesota",
+  "mississippi", "missouri", "montana", "nebraska", "nevada",
+  "new-hampshire", "new-jersey", "new-mexico", "new-york",
+  "north-carolina", "north-dakota", "ohio", "oklahoma", "oregon",
+  "pennsylvania", "puerto-rico", "rhode-island", "south-carolina",
+  "south-dakota", "tennessee", "texas", "utah", "vermont", "virginia",
+  "washington", "west-virginia", "wisconsin", "wyoming",
 ]);
 
 export async function onRequest(context) {
@@ -107,11 +106,29 @@ export async function onRequest(context) {
   const segments = new URL(request.url).pathname
     .split("/")
     .filter((s) => s.length > 0);
+  const isGet = request.method === "GET" || request.method === "HEAD";
 
-  const isListingShape =
-    (request.method === "GET" || request.method === "HEAD") &&
+  const isCategoryShape =
+    isGet && segments.length === 3 && VERTICALS.has(segments[0]);
+  const isStateShape =
+    isGet &&
     segments.length === 2 &&
-    VERTICALS.has(segments[0]);
+    VERTICALS.has(segments[0]) &&
+    STATE_SLUGS.has(segments[1]);
+
+  if (isCategoryShape || isStateShape) {
+    try {
+      const rendered = await renderer.fetch(request, env, context);
+      if (rendered.status !== 404) {
+        return rendered;
+      }
+    } catch (err) {
+      // Fall through to the static page.
+    }
+    return env.ASSETS.fetch(request);
+  }
+
+  const isListingShape = isGet && segments.length === 2 && VERTICALS.has(segments[0]);
 
   if (!isListingShape) {
     return env.ASSETS.fetch(request);

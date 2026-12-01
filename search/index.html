@@ -378,6 +378,15 @@ function srchSummary(res, label, town, st) {
     return scored.slice(0, 3); }
   function findTown(CT, name, st) {
     var crow = null, i, e;
+    name = String(name || "").trim();
+    var comma = name.lastIndexOf(",");
+    if (comma > 0) {
+      var tail = name.slice(comma + 1).trim();
+      if (/^[A-Za-z]{2}$/.test(tail) || /^[A-Za-z ]+$/.test(tail)) {
+        if (!st) st = tail;
+        name = name.slice(0, comma).trim();
+      }
+    }
     for (i = 0; i < CT.length; i++) { e = CT[i];
       if (e.city.toLowerCase() === name.toLowerCase() &&
           (!st || e.state.toLowerCase() ===
@@ -490,7 +499,11 @@ function srchSummary(res, label, town, st) {
   function sortResults(list, mode) {
     var arr = list.slice();
     var hd = arr.filter(function (p) { return isHold(p); }); if (hd.length) { var nh = arr.filter(function (p) { return !isHold(p); }); return sortResults(nh, mode).concat(hd.sort(legacyCmp)); }
-    if (mode === "distance") { arr.sort(legacyCmp); return arr; }
+    if (mode === "distance") { arr.sort(function (a, b) {
+      var da = (typeof a.dist === "number" && isFinite(a.dist)) ? a.dist : Infinity,
+          db = (typeof b.dist === "number" && isFinite(b.dist)) ? b.dist : Infinity;
+      if (da !== db) return da - db;
+      return legacyCmp(a, b); }); return arr; }
     if (mode === "rating") { arr.sort(function (a, b) {
       var ra = a.row.rating == null ? -1 : parseFloat(a.row.rating),
           rb = b.row.rating == null ? -1 : parseFloat(b.row.rating);
@@ -1099,8 +1112,8 @@ function srchSummary(res, label, town, st) {
             pin: !!r.p,
             effLat: (typeof r.la === "number") ? r.la : null,
             effLng: (typeof r.lo === "number") ? r.lo : null,
-            rating: (r.r == null) ? null : r.r,
-            reviews: (r.v == null) ? null : r.v,
+            rating: (r.rs === "B" || r.r == null) ? null : r.r,
+            reviews: (r.rs === "B" || r.v == null) ? null : r.v,
             rsrc: (r.rs === "B") ? "Birdeye" : "Google",
             hours: !!r.h, claimed: !!r.cl, web: !!r.w, attrs: r.at || [] }); });
       });

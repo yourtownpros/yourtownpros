@@ -442,15 +442,18 @@ function contactDirectionsUrl(l) {
   return `https://www.google.com/maps/dir/?api=1&destination=${enc(`${l.address}, ${l.city}, ${l.state}`)}`;
 }
 
-function lochrs(l) {
+function lochrs(l, townRow) {
   let left;
-  if (l.pin_source === "pin") {
+  const hasPin = l.pin_source === "pin" && typeof l.lat === "number" && typeof l.lng === "number";
+  const elat = typeof l.lat === "number" ? l.lat : (townRow && typeof townRow.lat === "number" ? townRow.lat : null);
+  const elng = typeof l.lng === "number" ? l.lng : (townRow && typeof townRow.lng === "number" ? townRow.lng : null);
+  if (hasPin) {
     const data = { mode: "pin", lat: l.lat, lng: l.lng, name: l.name, addr: lmapAddress(l) };
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div></div>` +
       `<p><a href="${directionsUrl(l)}">Get directions</a></p>` +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
   } else {
-    const data = { mode: "city", lat: l.lat, lng: l.lng, city: `${l.city}, ${l.state}` };
+    const data = { mode: "city", lat: elat, lng: elng, city: `${l.city}, ${l.state}` };
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div>` +
       `<p class="mapcap">Business pins appear here as addresses are verified.</p></div>` +
       (l.address ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
@@ -758,6 +761,7 @@ async function renderListing(db, path) {
   // carries publish_state, so pre-wave rails render exactly as today.
   simRows = simRows.filter((x) => gateState(x) === "index");
 
+  const townRow57 = towns.find((x) => x.city_slug === l.city_slug) || null;
   let html = TEMPLATE;
   const slots = {
     "{{HEAD}}": head(l, t, st),
@@ -767,7 +771,7 @@ async function renderListing(db, path) {
     "{{ABOUT}}": about(l, t, st, towns, catSet),
     "{{AMEN}}": amen(l),
     "{{TOPIC}}": topic(l),
-    "{{LOCHRS}}": lochrs(l),
+    "{{LOCHRS}}": lochrs(l, townRow57),
     "{{FEAT}}": feat(l, t),
     "{{MATCHOPEN}}": matchopen(l, t, simRows, held),
     "{{NEEDOPTS}}": needOptsHtml(l.trade_slug),

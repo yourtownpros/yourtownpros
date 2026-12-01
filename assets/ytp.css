@@ -1246,3 +1246,13 @@ header.hdr57 .brand{font-size:20px}
 .leaflet-bar a,.leaflet-bar a:hover{background-color:#fff!important;color:#12212E!important;width:30px;height:30px;line-height:30px;display:block;text-align:center;font-size:19px;font-weight:700;opacity:1!important;visibility:visible!important;border-bottom:1px solid #d8dee2;text-decoration:none}
 .leaflet-bar a:last-child{border-bottom:0}
 .leaflet-control-zoom{opacity:1!important;visibility:visible!important}
+
+/* QA Pass 4 (Dec 1 2026): Leaflet's own zoom control never paints on this
+   site (present in the DOM, clickable, invisible under every cascade fix
+   tried). Maps now build their own zoom buttons at init and Leaflet's
+   control is removed. */
+.leaflet-container{position:relative}
+.ytp-zoombar{position:absolute;top:10px;left:10px;z-index:1200;display:flex;flex-direction:column;background:#fff;border:1px solid #c3ccd1;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.ytp-zoombar button{width:40px;height:40px;border:0;background:#fff;color:#12212E;font-size:22px;font-weight:700;line-height:1;cursor:pointer;padding:0}
+.ytp-zoombar button+button{border-top:1px solid #d8dee2}
+.ytp-zoombar button:hover{background:#eef3f1}

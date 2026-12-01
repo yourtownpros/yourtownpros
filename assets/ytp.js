@@ -221,7 +221,7 @@ state name (or its abbreviation) in the where box to the state
 hub slug; zipCity65 resolves a 5-digit ZIP through zip-index.json,
 which is built only from our own listing addresses (majority city
 per ZIP, towns we list only), never an external lookup. */
-var STATES65={"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"florida":["FL","florida"],"georgia":["GA","georgia"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maryland":["MD","maryland"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"virginia":["VA","virginia"],"washington":["WA","washington"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
+var STATES65={"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"delaware":["DE","delaware"],"district of columbia":["DC","district-of-columbia"],"florida":["FL","florida"],"georgia":["GA","georgia"],"hawaii":["HI","hawaii"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maine":["ME","maine"],"maryland":["MD","maryland"],"massachusetts":["MA","massachusetts"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new hampshire":["NH","new-hampshire"],"new jersey":["NJ","new-jersey"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south carolina":["SC","south-carolina"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"vermont":["VT","vermont"],"virginia":["VA","virginia"],"washington":["WA","washington"],"west virginia":["WV","west-virginia"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
 function stateOf65(tx){var low=String(tx||"").trim().toLowerCase().replace(/\s+/g," ");if(!low)return null;
 var e=STATES65[low];if(e)return{abbr:e[0],sslug:e[1]};
 for(var k in STATES65)if(STATES65[k][0].toLowerCase()===low)return{abbr:STATES65[k][0],sslug:STATES65[k][1]};
@@ -231,6 +231,7 @@ var m=/^(\d{5})(?:-\d{4})?$/.exec(String(tx||"").trim());if(!m)return null;
 var z=ZIPD[m[1]];if(!z)return null;
 return resolveCityText(z[0]+", "+z[1])}
 function normQ(q){return q.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function foldCity(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
 function havMi(aLa,aLo,bLa,bLo){var R=3959,p=Math.PI/180,dLa=(bLa-aLa)*p,dLo=(bLo-aLo)*p,h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(aLa*p)*Math.cos(bLa*p)*Math.sin(dLo/2)*Math.sin(dLo/2);return 2*R*Math.asin(Math.sqrt(h))}
 /* v5.17 search group helpers. */
 function nearMe57(q){var near=false,place="";
@@ -251,9 +252,12 @@ var tmp=prev;prev=cur;cur=tmp}
 return prev[lb]}
 function sing57(w){return w.length>3&&w.charAt(w.length-1)==="s"?w.slice(0,-1):w}
 function resolveCityText(tx){if(!CT)return null;
-var low=String(tx||"").trim().toLowerCase();if(!low)return null;
-for(var i=0;i<CT.length;i++){if((CT[i].city+", "+CT[i].state).toLowerCase()===low)return CT[i]}
-for(var i=0;i<CT.length;i++){if(CT[i].city.toLowerCase()===low)return CT[i]}
+var raw=String(tx||"").trim();if(!raw)return null;
+var ci=raw.lastIndexOf(","),nm=raw,st=null;
+if(ci>0){nm=raw.slice(0,ci).trim();st=raw.slice(ci+1).trim()}
+var fn=foldCity(nm),ab=null;
+if(st){var so=stateOf65(st);ab=so?so.abbr:(st.length===2?st.toUpperCase():null)}
+for(var i=0;i<CT.length;i++){if(foldCity(CT[i].city)===fn&&(!ab||CT[i].state===ab))return CT[i]}
 return null}
 function savedCity57(){/* Item 28 saved-city leg, read-only: the legacy ytp-city key. */
 var v=null;try{v=localStorage.getItem("ytp-city")}catch(e){}
@@ -307,11 +311,14 @@ if(fbest&&!ftie)push(fbest,3,"c")}
 scored.sort(function(a,b){return a.st-b.st||a.label.localeCompare(b.label)});
 return scored.slice(0,3)}
 function townLatLng(name){if(!name)return null;
-var low=String(name).trim().toLowerCase(),i,e;
+var raw=String(name).trim(),ci=raw.lastIndexOf(","),nm=raw,st=null;
+if(ci>0){nm=raw.slice(0,ci).trim();st=raw.slice(ci+1).trim()}
+var fn=foldCity(nm),ab=null,i,e;
+if(st){var so=stateOf65(st);ab=so?so.abbr:(st.length===2?st.toUpperCase():null)}
 if(TA&&TA.towns)for(i=0;i<TA.towns.length;i++){e=TA.towns[i];
-if((e.n+", "+e.s).toLowerCase()===low||e.n.toLowerCase()===low)return{lat:e.la,lng:e.lo,state:e.s}}
+if(foldCity(e.n)===fn&&(!ab||e.s===ab))return{lat:e.la,lng:e.lo,state:e.s}}
 if(CT)for(i=0;i<CT.length;i++){e=CT[i];
-if((e.city+", "+e.state).toLowerCase()===low||e.city.toLowerCase()===low)return{lat:e.lat,lng:e.lng,state:e.state}}
+if(foldCity(e.city)===fn&&(!ab||e.state===ab))return{lat:e.lat,lng:e.lng,state:e.state}}
 return null}
 function activeLoc(){/* v5.12.2: the ranking center is the
 town in the where box, and nothing else: no saved city, no
@@ -410,8 +417,10 @@ function sugWhat(){if(f1.value.trim()){loadTA(sugBiz);return}
 showEmpty57();loadTA(showEmpty57)}
 function cityMatches(q){var name=q,st="",ci=q.indexOf(",");
 if(ci>-1){name=q.slice(0,ci).trim();st=q.slice(ci+1).trim()}
+if(st){var so=stateOf65(st);if(so)st=so.abbr.toLowerCase()}
+name=foldCity(name);
 var pre=[],sub=[];
-for(var i=0;i<CT.length;i++){var e=CT[i],nm=e.city.toLowerCase();
+for(var i=0;i<CT.length;i++){var e=CT[i],nm=foldCity(e.city);
 if(st&&e.state.toLowerCase().indexOf(st)!==0)continue;
 if(!name||nm.indexOf(name)===0)pre.push(e);else if(nm.indexOf(name)>-1)sub.push(e)}
 return pre.concat(sub)}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Search | YourTownPros</title><meta name="description" content="Search YourTownPros by category and town: every listing within reach, nearest first."><link rel="canonical" href="https://yourtownpros.com/search/"><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros"><meta property="og:title" content="Search"><meta property="og:description" content="Search YourTownPros by category and town: every listing within reach, nearest first."><meta property="og:url" content="https://yourtownpros.com/search/"><meta property="og:image" content="https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=1200&h=630&q=70"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="../assets/ytp.css?v=20261201q7"><script src="../assets/ytp.js?v=20261201q7" defer></script><style>#ytp-srch-note{background:#fdf6e0;border:1px solid #e4d9a8;border-radius:8px;padding:10px 14px;margin:10px 0}
+<link rel="stylesheet" href="../assets/ytp.css?v=20261201q8"><script src="../assets/ytp.js?v=20261201q8" defer></script><style>#ytp-srch-note{background:#fdf6e0;border:1px solid #e4d9a8;border-radius:8px;padding:10px 14px;margin:10px 0}
 #ytp-smap-wrap{position:sticky;top:112px;height:calc(100vh - 112px)}@media(max-width:940px){#ytp-smap-wrap{position:static;height:320px}}
 .smap-load{position:absolute;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:linear-gradient(100deg,#eceee7 40%,#f7f8f3 50%,#eceee7 60%);background-size:200% 100%;animation:smapsk 1.2s linear infinite;color:#5a6672;font-size:14px;font-weight:600}
 .smap-load[hidden]{display:none}
@@ -294,6 +294,10 @@ function srchSummary(res, label, town, st) {
   function normQ(q) { return q.toLowerCase()
     .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")
     .trim(); }
+  function foldCity(s) { return String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")
+    .trim(); }
   function nearMe57(q) { var near = false, place = "";
     var m = /^(.*?)\s+near\s+(.+)$/.exec(q);
     if (m) { near = true; q = m[1].trim();
@@ -378,30 +382,29 @@ function srchSummary(res, label, town, st) {
       a.label.localeCompare(b.label); });
     return scored.slice(0, 3); }
   function findTown(CT, name, st) {
-    var crow = null, i, e;
-    name = String(name || "").trim();
-    var comma = name.lastIndexOf(",");
+    var raw = String(name || "").trim();
+    var comma = raw.lastIndexOf(",");
     if (comma > 0) {
-      var tail = name.slice(comma + 1).trim();
+      var tail = raw.slice(comma + 1).trim();
       if (/^[A-Za-z]{2}$/.test(tail) || /^[A-Za-z ]+$/.test(tail)) {
         if (!st) st = tail;
-        name = name.slice(0, comma).trim();
+        raw = raw.slice(0, comma).trim();
       }
     }
-    for (i = 0; i < CT.length; i++) { e = CT[i];
-      if (e.city.toLowerCase() === name.toLowerCase() &&
-          (!st || e.state.toLowerCase() ===
-            st.toLowerCase())) { crow = e; break; } }
-    if (!crow) { for (i = 0; i < CT.length; i++) { e = CT[i];
-      if (e.city.toLowerCase() === name.toLowerCase()) {
-        crow = e; break; } } }
-    return crow; }
+    var fn = foldCity(raw), ab = null;
+    if (st) { var so = stateOf65(st);
+      ab = so ? so.abbr : (String(st).trim().length === 2 ?
+        String(st).trim().toUpperCase() : null); }
+    for (var i = 0; i < CT.length; i++) { var e = CT[i];
+      if (foldCity(e.city) === fn &&
+          (!ab || e.state === ab)) return e; }
+    return null; }
   /* v5.32 item 65: search language helpers, the same contract
   as the header and hero resolvers. TA65 and ZIPD65 are filled
   by the load flow below. zip-index.json is built only from
   our own listing addresses (majority city per ZIP). */
   var TA65 = null, ZIPD65 = {};
-  var STATES65 = {"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"florida":["FL","florida"],"georgia":["GA","georgia"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maryland":["MD","maryland"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"virginia":["VA","virginia"],"washington":["WA","washington"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
+  var STATES65 = {"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"delaware":["DE","delaware"],"district of columbia":["DC","district-of-columbia"],"florida":["FL","florida"],"georgia":["GA","georgia"],"hawaii":["HI","hawaii"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maine":["ME","maine"],"maryland":["MD","maryland"],"massachusetts":["MA","massachusetts"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new hampshire":["NH","new-hampshire"],"new jersey":["NJ","new-jersey"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south carolina":["SC","south-carolina"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"vermont":["VT","vermont"],"virginia":["VA","virginia"],"washington":["WA","washington"],"west virginia":["WV","west-virginia"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
   function stateOf65(tx) {
     var low = String(tx || "").trim().toLowerCase()
       .replace(/\s+/g, " ");

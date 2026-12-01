@@ -3,6 +3,7 @@
 var el=document.getElementById("ytp-lmap");if(!el||!window.L)return;
 var dEl=document.getElementById("ytp-lmap-data");if(!dEl)return;
 var d=null;try{d=JSON.parse(dEl.textContent)}catch(e){return}
+if(!d||typeof d.lat!=="number"||typeof d.lng!=="number")return;
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 /* v5.10.1: CARTO Voyager tiles, and wheel zoom stays
 off until the map is clicked (the category-map pattern),

@@ -479,12 +479,15 @@ function lochrs(l, townRow) {
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div></div>` +
       `<p><a href="${directionsUrl(l)}">Get directions</a></p>` +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
-  } else {
+  } else if (typeof elat === "number" && typeof elng === "number") {
     const data = { mode: "city", lat: elat, lng: elng, city: `${l.city}, ${l.state}` };
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div>` +
       `<p class="mapcap">Business pins appear here as addresses are verified.</p></div>` +
       (l.address ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
+  } else {
+    left = `<div><p class="mapcap">Business pins appear here as addresses are verified.</p>` +
+      (l.address ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") + `</div>`;
   }
   const sp62 = streetParts(l);
   const addr62 = sp62.street ? `${esc(sp62.street)}, ${esc(l.city)}, ${l.state}${sp62.zip ? " " + sp62.zip : ""}` : `${esc(l.city)}, ${l.state}`;
@@ -1228,7 +1231,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
     sibBlock + nearBlock + faqBlock +
-    `</div><aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside></div>` +
+    `</div>` + ((pins.length || (town && typeof town.lat === "number")) ? `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` : "") + `</div>` +
     `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
     `</main>`;
@@ -1279,6 +1282,7 @@ const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dis
   var cards = Array.prototype.slice.call(document.querySelectorAll(".result-card"));
   var listEl = document.getElementById("results-list");
   var state = { rating: 0, reviews: false, claimed: false, web: false, hours: false, dist: 0, sort: "recommended" };
+  var pinSync = null;
   function num(v, d) { var x = parseFloat(v); return isNaN(x) ? d : x; }
   function apply() {
     var vis = [];
@@ -1305,6 +1309,7 @@ const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dis
     if (note) note.hidden = state.sort !== "distance";
     var rc = document.getElementById("ytp-rcount");
     if (rc) rc.textContent = vis.length + (vis.length === 1 ? " pro in " : " pros in ") + (rc.getAttribute("data-place") || "");
+    if (pinSync) pinSync();
   }
   function wireBtns(sel, attr, fn) {
     var btns = document.querySelectorAll(sel);
@@ -1342,12 +1347,26 @@ const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dis
     mapEl.addEventListener("click", function() { if (map.scrollWheelZoom && !map.scrollWheelZoom.enabled()) map.scrollWheelZoom.enable(); });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
     var pts = [];
+    var markersBySlug = {};
     pins.forEach(function(p) {
-      L.marker([p.lat, p.lng]).addTo(map).bindPopup('<a href="' + p.url + '">' + p.name + "</a>", { maxWidth: 280 });
+      var mk = L.marker([p.lat, p.lng]).addTo(map).bindPopup('<a href="' + p.url + '">' + p.name + "</a>", { maxWidth: 280 });
+      var slug = String(p.url || "").split("/").filter(function(x) { return !!x; }).pop() || "";
+      if (slug) (markersBySlug[slug] = markersBySlug[slug] || []).push(mk);
       pts.push([p.lat, p.lng]);
     });
+    pinSync = function() {
+      var vis = {};
+      cards.forEach(function(cd) { if (cd.style.display !== "none") { var sg = cd.getAttribute("data-slug"); if (sg) vis[sg] = 1; } });
+      Object.keys(markersBySlug).forEach(function(slug) {
+        markersBySlug[slug].forEach(function(mk) {
+          if (vis[slug]) { if (!map.hasLayer(mk)) mk.addTo(map); }
+          else if (map.hasLayer(mk)) map.removeLayer(mk);
+        });
+      });
+    };
     if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 15 });
     else if (center && typeof center.lat === "number") { map.setView([center.lat, center.lng], 12); L.marker([center.lat, center.lng]).addTo(map).bindPopup(center.city + ", " + center.state, { maxWidth: 280 }); }
+    else if (mapEl.parentNode) { mapEl.parentNode.style.display = "none"; }
   }
 })();
 </script>
@@ -1852,7 +1871,7 @@ var pts=[];
 pins.forEach(function(p){if(typeof p.lat!=="number"||typeof p.lng!=="number")return;pts.push([p.lat,p.lng]);
 var m=L.marker([p.lat,p.lng]).addTo(map);
 m.bindPopup("<strong>"+esc(p.name)+"</strong>"+(p.trade?"<br>"+esc(p.trade):"")+"<br><a href=\\""+esc(p.url)+"\\">View listing</a>")});
-if(pts.length>1){map.fitBounds(pts,{padding:[24,24]})}else if(pts.length===1){map.setView(pts[0],14)}else if(ctr){map.setView([ctr.lat,ctr.lng],12)}
+if(pts.length>1){map.fitBounds(pts,{padding:[24,24]})}else if(pts.length===1){map.setView(pts[0],14)}else if(ctr){map.setView([ctr.lat,ctr.lng],12)}else{el.style.display="none";if(el.parentNode)el.parentNode.style.display="none"}
 })();</script>`;
 
 async function renderTownHub(db, stateSlug, townSlug) {
@@ -1894,12 +1913,12 @@ async function renderTownHub(db, stateSlug, townSlug) {
   }
   const tradesHtml = tradeList.map((tr) =>
     `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${tr.n}</li>`).join("");
-  const mapBlock =
+  const mapBlock = (pins.length || center) ? (
     `<h2>Businesses in ${esc(town.city)}: the map</h2>` +
     `<p>Pins show listings with a verified street address.</p>` +
     `<div class="mappanel" style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;overflow:hidden;margin:0 0 20px"><div id="ytp-map" class="ytp-map"></div></div>` +
     `<script type="application/json" id="ytp-townpins">${pyJson(pins)}</script>` +
-    (center ? `<script type="application/json" id="ytp-towncenter">${pyJson(center)}</script>` : "");
+    (center ? `<script type="application/json" id="ytp-towncenter">${pyJson(center)}</script>` : "")) : "";
   const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${stateSlug}/">${esc(stRow.name)}</a> / ${esc(town.city)}</nav>` +

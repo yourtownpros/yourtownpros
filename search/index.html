@@ -803,6 +803,8 @@ function srchSummary(res, label, town, st) {
       
       map = L.map("ytp-smap", { scrollWheelZoom: false });
       var smapEl = document.getElementById("ytp-smap");
+      try { var zb78 = document.createElement("div"); zb78.className = "ytp-zoombar"; zb78.innerHTML = "<button type='button' aria-label='Zoom in'>+</button><button type='button' aria-label='Zoom out'>-</button>"; if (smapEl) { smapEl.appendChild(zb78); zb78.childNodes[0].addEventListener("click", function () { map.zoomIn(); }); zb78.childNodes[1].addEventListener("click", function () { map.zoomOut(); }); } } catch (e) {}
+      try { map.zoomControl.remove(); } catch (e) {}
       if (smapEl) smapEl.addEventListener("click",
         function () { if (map.scrollWheelZoom &&
           !map.scrollWheelZoom.enabled())

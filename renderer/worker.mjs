@@ -1350,7 +1350,7 @@ const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dis
     var markersBySlug = {};
     pins.forEach(function(p) {
       var mk = L.marker([p.lat, p.lng]).addTo(map).bindPopup('<a href="' + p.url + '">' + p.name + "</a>", { maxWidth: 280 });
-      var slug = String(p.url || "").split("/").filter(function(x) { return !!x; }).pop() || "";
+      var slug = String(p.url || "").split("/").filter(function(x) { return !!x; }).join("/");
       if (slug) (markersBySlug[slug] = markersBySlug[slug] || []).push(mk);
       pts.push([p.lat, p.lng]);
     });

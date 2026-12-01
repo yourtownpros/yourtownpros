@@ -14,10 +14,19 @@ name: Apply staging deltas (scratch D1 only)
 # workflow uses, with QUOTA_DB pointing at production for the meter only.
 # All delta writes go to the scratch database.
 #
-# Trigger: manual dispatch only. There is deliberately no push trigger.
+# Trigger: a push to preview-ui-rebuild that touches scratch-deltas/.trigger
+# (GitHub can only dispatch workflows that exist on the default branch, and
+# this workflow never goes to the default branch by the owner's order, so a
+# branch-scoped push trigger is the run mechanism). workflow_dispatch is
+# kept for completeness. The ledger makes every run idempotent: a run with
+# nothing new to apply is a no-op.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [preview-ui-rebuild]
+    paths:
+      - "scratch-deltas/.trigger"
 
 permissions:
   contents: read

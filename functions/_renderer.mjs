@@ -510,7 +510,7 @@ function lochrs(l, townRow) {
   let right = `<div><p>${addr62}</p>`;
   if (l.hours_json) {
     const items = JSON.parse(l.hours_json).map((h) => `<li>${esc(h)}</li>`).join("");
-    right += `<p class="opennow" id="ytp-opennow" data-tz="${l.hours_tz}" hidden></p><ul class="hourslist">${items}</ul>`;
+    right += `<p class="opennow" id="ytp-opennow" data-tz="${l.hours_tz || ""}" hidden></p><ul class="hourslist">${items}</ul>`;
     if (l.hours_checked) right += `<p class="listed">Hours checked ${esc(l.hours_checked)}.</p>`;
   } else {
     right += `<p class="hoursnone"><strong>Hours not listed yet</strong></p>` +

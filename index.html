@@ -74,7 +74,7 @@ as the header resolver (assets/ytp.js). A bare state name in
 the where box routes to that state; a 5-digit ZIP resolves
 through zip-index.json, built only from our own listing
 addresses, never an external lookup. */
-var STATES65={"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"florida":["FL","florida"],"georgia":["GA","georgia"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maryland":["MD","maryland"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"virginia":["VA","virginia"],"washington":["WA","washington"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
+var STATES65={"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"delaware":["DE","delaware"],"district of columbia":["DC","district-of-columbia"],"florida":["FL","florida"],"georgia":["GA","georgia"],"hawaii":["HI","hawaii"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maine":["ME","maine"],"maryland":["MD","maryland"],"massachusetts":["MA","massachusetts"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new hampshire":["NH","new-hampshire"],"new jersey":["NJ","new-jersey"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south carolina":["SC","south-carolina"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"vermont":["VT","vermont"],"virginia":["VA","virginia"],"washington":["WA","washington"],"west virginia":["WV","west-virginia"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
 function stateOf65(tx){var low=String(tx||"").trim().toLowerCase().replace(/\s+/g," ");if(!low)return null;
 var e=STATES65[low];if(e)return{abbr:e[0],sslug:e[1]};
 for(var k in STATES65)if(STATES65[k][0].toLowerCase()===low)return{abbr:STATES65[k][0],sslug:STATES65[k][1]};
@@ -160,8 +160,10 @@ function sugWhatH(){if(f1.value.trim()){loadD(sugBiz);return}
 showEmptyH();loadD(showEmptyH)}
 function cityMatches(q){var name=q,st="",ci=q.indexOf(",");
 if(ci>-1){name=q.slice(0,ci).trim();st=q.slice(ci+1).trim()}
+if(st){var so=stateOf65(st);if(so)st=so.abbr.toLowerCase()}
+name=foldCity(name);
 var pre=[],sub=[],i,e,nm;
-for(i=0;i<CT.length;i++){e=CT[i];nm=e.city.toLowerCase();
+for(i=0;i<CT.length;i++){e=CT[i];nm=foldCity(e.city);
 if(st&&e.state.toLowerCase().indexOf(st)!==0)continue;
 if(!name||nm.indexOf(name)===0)pre.push(e);else if(nm.indexOf(name)>-1)sub.push(e)}
 return pre.concat(sub)}
@@ -189,6 +191,7 @@ the header resolver (assets/ytp.js). nearMe57 splits a
 trailing "near <place>" or "near me" off the what text;
 lev57 and sing57 back the fuzzy category stage. */
 function normQ(q){return q.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
+function foldCity(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()}
 function nearMe57(q){var near=false,place="";
 var m=/^(.*?)\s+near\s+(.+)$/.exec(q);
 if(m){near=true;q=m[1].trim();var p=m[2].trim();if(p!=="me")place=p}
@@ -207,9 +210,12 @@ var tmp=prev;prev=cur;cur=tmp}
 return prev[lb]}
 function sing57(w){return w.length>3&&w.charAt(w.length-1)==="s"?w.slice(0,-1):w}
 function resolveCityText(tx){if(!CT)return null;
-var low=String(tx||"").trim().toLowerCase();if(!low)return null;
-for(var i=0;i<CT.length;i++){if((CT[i].city+", "+CT[i].state).toLowerCase()===low)return CT[i]}
-for(var i=0;i<CT.length;i++){if(CT[i].city.toLowerCase()===low)return CT[i]}
+var raw=String(tx||"").trim();if(!raw)return null;
+var ci=raw.lastIndexOf(","),nm=raw,st=null;
+if(ci>0){nm=raw.slice(0,ci).trim();st=raw.slice(ci+1).trim()}
+var fn=foldCity(nm),ab=null;
+if(st){var so=stateOf65(st);ab=so?so.abbr:(st.length===2?st.toUpperCase():null)}
+for(var i=0;i<CT.length;i++){if(foldCity(CT[i].city)===fn&&(!ab||CT[i].state===ab))return CT[i]}
 return null}
 function savedCity57(){/* Roadmap item 28's saved-city leg,
 read-only: the legacy ytp-city key resolves an explicit

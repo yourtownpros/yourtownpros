@@ -1,1 +1,1 @@
-apply-report smoke test 2026-11-30 21:36 MT
+apply-report parser proof 20261201T044127Z

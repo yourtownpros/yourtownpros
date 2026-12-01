@@ -156,6 +156,9 @@ jobs:
           echo "Files this run will apply: ${#to_apply[@]}; estimated writes: $est"
           quota_preflight "$est"
           echo "RUN_WRITE_ESTIMATE=$est" >> "$GITHUB_ENV"
+          if [ -n "${REPORT_DIR:-}" ] && [ -f "$REPORT_DIR/meta.env" ]; then
+            sed -i "s/^stage=.*/stage=preflight-passed/; s/^write_estimate=.*/write_estimate=$est/" "$REPORT_DIR/meta.env"
+          fi
 
       - name: Apply staging deltas, ledger-guarded (scratch only)
         shell: bash
@@ -183,11 +186,14 @@ jobs:
             local out="$REPORT_DIR/last-apply.json" err="$REPORT_DIR/last-apply.err"
             if wrangler d1 execute "$D1_DATABASE" --remote --json --file "$rel" > "$out" 2> "$err"; then
               local stmts changed written
-              if stmts="$(jq -e 'length' "$out" 2>/dev/null)"; then
-                changed="$(jq '[.[].meta.changes // 0] | add // 0' "$out")"
-                written="$(jq '[.[].meta.rows_written // 0] | add // 0' "$out")"
+              local clean="$REPORT_DIR/last-apply.clean.json"
+              awk '/^\[/ {f=1} f {print}' "$out" > "$clean" || true
+              if stmts="$(jq -e 'length' "$clean" 2>/dev/null)"; then
+                changed="$(jq '[.[].meta.changes // 0] | add // 0' "$clean")"
+                written="$(jq '[.[].meta.rows_written // 0] | add // 0' "$clean")"
               else
-                stmts="unparsed"; changed="unparsed"; written="unparsed"
+                stmts="$(grep -c ';[[:space:]]*$' "$rel" || true)"
+                changed="unparsed"; written="unparsed"
               fi
               printf '%s\tAPPLIED\t%s\t%s\t%s\n' "$rel" "$stmts" "$changed" "$written" >> "$REPORT_DIR/files.tsv"
               wrangler d1 execute "$D1_DATABASE" --remote --command \

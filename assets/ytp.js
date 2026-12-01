@@ -334,7 +334,7 @@ matches. With no active town there is no out of area:
 every match is local. */
 function nameParts(q){if(!TA)return{local:[],remote:[]};
 var qn=normQ(q);if(qn.length<2)return{local:[],remote:[]};
-var ms=TA.names.filter(function(e){return e.n.toLowerCase().indexOf(qn)>-1});
+var ms=TA.names.filter(function(e){return normQ(e.n).indexOf(qn)>-1});
 function srt(a,b){return nameStr(a,qn)-nameStr(b,qn)||pri64(b)-pri64(a)||(b.v||0)-(a.v||0)}
 var loc=activeLoc();
 if(!loc){ms.sort(srt);return{local:ms.slice(0,5),remote:[]}}

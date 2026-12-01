@@ -9,6 +9,7 @@ function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"
 off until the map is clicked (the category-map pattern),
 so page scroll is never trapped by the listing map. */
 var map=L.map(el,{scrollWheelZoom:false});
+try{var zc=map.zoomControl.getContainer();zc.style.cssText="background:#ffffff;border:1px solid #c3ccd1;border-radius:6px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.4);opacity:1;visibility:visible";var za=zc.getElementsByTagName("a");for(var zi=0;zi<za.length;zi++){za[zi].style.cssText="display:block;width:32px;height:32px;line-height:32px;text-align:center;background-color:#ffffff;color:#12212E;font-size:20px;font-weight:700;text-decoration:none;opacity:1;visibility:visible;border-bottom:1px solid #d8dee2";}}catch(e){}
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 el.addEventListener("click",function(){if(map.scrollWheelZoom&&!map.scrollWheelZoom.enabled())map.scrollWheelZoom.enable()});
 if(d.mode==="pin"){map.setView([d.lat,d.lng],15);

@@ -1238,3 +1238,11 @@ header.hdr57 .brand{font-size:20px}
    other legacy button classes received.
    ========================================================================== */
 .hsignin{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--ytp-btn-h);min-height:var(--ytp-btn-h);padding:0 18px;border-radius:var(--ytp-btn-radius);font-size:15px;font-weight:700;line-height:1;white-space:nowrap;flex-shrink:0;box-sizing:border-box}
+
+/* QA Pass 4 (Dec 1 2026): Leaflet zoom controls existed in the DOM and
+   responded to clicks but painted invisibly on templated maps. Force a
+   visible rendering regardless of inherited link styling. */
+.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.4);border-radius:6px;overflow:hidden;border:1px solid #c3ccd1}
+.leaflet-bar a,.leaflet-bar a:hover{background-color:#fff!important;color:#12212E!important;width:30px;height:30px;line-height:30px;display:block;text-align:center;font-size:19px;font-weight:700;opacity:1!important;visibility:visible!important;border-bottom:1px solid #d8dee2;text-decoration:none}
+.leaflet-bar a:last-child{border-bottom:0}
+.leaflet-control-zoom{opacity:1!important;visibility:visible!important}

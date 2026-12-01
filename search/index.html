@@ -629,6 +629,7 @@ function srchSummary(res, label, town, st) {
     applyFiltersFromURL61();
     syncFilterUI(); renderResults(); });
   var ALL = null, CURCROW = null, CURSLUG = "", CURLABEL = "";
+  var SRCHSUB = ""; // QA6: unfiltered geography line, restated while filters are on
   /* v5.42 item 78: bounding-box ("Search this area") state.
   AREA78 is the active box {s,w,n,e} or null; lastB78 is the
   bounds key of the last rendered view, so the button offers
@@ -733,12 +734,12 @@ function srchSummary(res, label, town, st) {
       rate = '<div class="rrow57"><span class="rstars57">' +
         starsHTML(rt) + '</span><span class="rmeta57"><strong>' +
         rt.toFixed(1) + "</strong> (" +
-        (parseInt(r.reviews, 10) || 0) + ' reviews) ' +
+        (parseInt(r.reviews, 10) || 0) + ((parseInt(r.reviews, 10) || 0) === 1 ? ' review) ' : ' reviews) ') +
         '<span class="gsrc">' + esc(r.rsrc) +
         " rating</span></span></div>"; }
     else if (r.reviews && r.rsrc !== "Birdeye") {
       rate = '<div class="rrow57"><span class="rmeta57">' +
-        r.reviews + " reviews</span></div>"; }
+        r.reviews + (r.reviews === 1 ? " review</span></div>" : " reviews</span></div>"); }
     return '<article class="result-card" data-slug="' +
       escA(slugOf(r)) + '"' + (feat ? ' data-feat="1"' : "") +
       '><div class="sicon57" aria-hidden="true">' +
@@ -837,7 +838,7 @@ function srchSummary(res, label, town, st) {
         (p.row.rating != null ? '<p class="pstars">★ ' +
           parseFloat(p.row.rating).toFixed(1) + " · " +
           (parseInt(p.row.reviews, 10) || 0) +
-          " reviews</p>" : "") +
+          ((parseInt(p.row.reviews, 10) || 0) === 1 ? " review</p>" : " reviews</p>") : "") +
         (isFeat(p) ? '<p class="pfeat">Sponsored · ' +
           "Featured</p>" : ""), { maxWidth: 280 });
       
@@ -880,6 +881,8 @@ function srchSummary(res, label, town, st) {
     var shown = sortResults(ALL.results.filter(passF), SORT);
     if (countEl) countEl.textContent = "Showing " +
       shown.length + " of " + ALL.results.length + " pros";
+    if (subEl && SRCHSUB) { var fOn = F.rate || F.rev || F.claim || F.web || F.open || F.dist || AREA78;
+      subEl.textContent = fOn ? (shown.length + " of " + ALL.results.length + " pros match your filters \u00b7 " + SRCHSUB) : SRCHSUB; } // QA6
     var chip78 = document.getElementById("ytp-areachip78");
     if (chip78) chip78.hidden = !AREA78;
     if (!shown.length) {
@@ -1158,7 +1161,7 @@ function srchSummary(res, label, town, st) {
       var sum = srchSummary(res, label, town, st);
       hEl.textContent = sum.heading;
       document.title = sum.heading + " | YourTownPros";
-      subEl.textContent = sum.sub;
+      subEl.textContent = sum.sub; SRCHSUB = sum.sub;
       if (sum.notice) { noteEl.textContent = sum.notice;
         noteEl.hidden = false; }
       ALL = res;

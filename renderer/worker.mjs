@@ -52,6 +52,7 @@ const escAttr = esc;
 const enc = (s) => encodeURIComponent(String(s ?? ""))
   .replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\*/g, "%2A").replace(/!/g, "%21");
 const fmtInt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); // Python f"{n:,}"
+const revWord = (n) => (Number(n) === 1 ? "review" : "reviews"); // QA6: "1 review", never "1 reviews"
 function capText(s, max) { if (!s || s.length <= max) return s; const cut = s.slice(0, max); const sp = cut.lastIndexOf(" "); return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:]+$/, ""); }
 const unesc = (s) => String(s ?? "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"')
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -232,7 +233,7 @@ function factsParagraph(l, t, st, ap) {
   const parts = [`${esc(l.name)} is a ${esc(t.phrase)} business in ${esc(l.city)}, ${esc(st.name)}.`];
   if (l.rating != null && l.review_count != null && String(l.rating_source || "Google") !== "Birdeye")
     parts.push(`It holds a ${esc(l.rating_text || fmtRatingCard(l.rating))}-star ` +
-      `${esc(l.rating_source || "Google")} rating from ${fmtInt(l.review_count)} reviews.`);
+      `${esc(l.rating_source || "Google")} rating from ${fmtInt(l.review_count)} ${revWord(l.review_count)}.`);
   const phr = ap.attrs.map((a) => ATTR_PHRASE[a]);
   if (phr.length && ap.since) {
     const joined = joinAnd(phr);
@@ -315,7 +316,7 @@ function head(l, t, st) {
   if (!desc) {
     desc = `${l.name} is a ${t.singular} in ${l.city}, ${st.name}.`;
     if (l.rating != null && l.review_count != null && String(l.rating_source || "Google") !== "Birdeye") {
-      desc += ` It has a ${fmtRating(l.rating)}-star Google rating from ${l.review_count} reviews.`;
+      desc += ` It has a ${fmtRating(l.rating)}-star Google rating from ${l.review_count} ${revWord(l.review_count)}.`;
     }
     if (l.rating != null) {
       const bits = [];
@@ -372,9 +373,9 @@ function h1block(l, t) {
   const src = `${esc(l.rating_source || "Google")} rating`;
   const birdeyeRow = String(l.rating_source || "Google") === "Birdeye";
   let s = `<h1>${esc(l.name)}</h1><span class="pill">${esc(t.label)}</span><span class="pill">${esc(l.city)}, ${l.state}</span>`;
-  if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} · ${l.review_count} reviews <span class="gsrc">${src}</span></p>`;
+  if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} · ${l.review_count} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
   else if (!birdeyeRow && l.rating != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} <span class="gsrc">${src}</span></p>`;
-  else if (!birdeyeRow && l.review_count != null) s += `<p class="stars">${l.review_count} reviews <span class="gsrc">${src}</span></p>`;
+  else if (!birdeyeRow && l.review_count != null) s += `<p class="stars">${l.review_count} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
   // Item 52: badges render only from fields this listing's own
   // record holds (attrs_json; a since year when the row carries
   // one). Claimed renders at runtime through the claim script,
@@ -669,9 +670,9 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
     let c = `<div class="card"><h3><a href="/${x.path}/">${esc(x.name)}</a></h3>`;
     const xsrc = `${esc(x.rating_source || "Google")} rating`;
     const xBirdeye = String(x.rating_source || "Google") === "Birdeye";
-    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} · ${x.review_count} reviews <span class="gsrc">${xsrc}</span></div>`;
+    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} <span class="gsrc">${xsrc}</span></div>`;
-    else if (!xBirdeye && x.review_count != null) c += `<div class="stars">${x.review_count} reviews <span class="gsrc">${xsrc}</span></div>`;
+    else if (!xBirdeye && x.review_count != null) c += `<div class="stars">${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     c += `<div class="listed">Listed in ${esc(x.city)}</div>`;
     if (x.address) c += `<div class="meta">${esc(x.address)}</div>`;
     else c += `<div class="meta">${esc(x.city)}, ${x.state}</div>`;
@@ -1069,9 +1070,9 @@ function catCard(x, n, town, t) {
   if (Array.isArray(attrs) && attrs.includes("Family-owned")) c += `<div class="badges52"><span class="badg52">Family-Owned</span></div>`;
   if (Array.isArray(attrs) && attrs.includes("Permanently closed")) c += `<div class="badges52"><span class="badg52 closed52">Permanently Closed</span></div>`;
   if (show) {
-    c += `<div class="rrow57"><span class="rstars57">${svgStars(x.rating)}</span><span class="rmeta57"><strong>${Number(x.rating).toFixed(1)}</strong> (${x.review_count || 0} reviews) <span class="gsrc">${esc(x.rating_source || "Google")} rating</span></span></div>`;
+    c += `<div class="rrow57"><span class="rstars57">${svgStars(x.rating)}</span><span class="rmeta57"><strong>${Number(x.rating).toFixed(1)}</strong> (${x.review_count || 0} ${revWord(x.review_count || 0)}) <span class="gsrc">${esc(x.rating_source || "Google")} rating</span></span></div>`;
   } else if (x.review_count) {
-    c += `<div class="rrow57"><span class="rmeta57">${x.review_count} reviews</span></div>`;
+    c += `<div class="rrow57"><span class="rmeta57">${x.review_count} ${revWord(x.review_count)}</span></div>`;
   }
   c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
   c += `<div class="meta">${pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`}</div>`;
@@ -1156,7 +1157,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const ratedRows = rows.filter(catShowRating);
   const withWeb = rows.filter((x) => x.website).length;
   const hf = catHoursFacts(rows);
-  const top = [...ratedRows].sort((a, b) => (b.review_count || 0) - (a.review_count || 0) || (b.rating || 0) - (a.rating || 0)).slice(0, 2);
+  const top = [...ratedRows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0)).slice(0, 2); // QA6: "top-rated" sorts by rating first
 
   const facts = [`<p><strong>${n} ${esc(t.phrase || t.label.toLowerCase())}</strong> listed in ${esc(city)}, ${st}.</p>`];
   if (hf.weeks) facts.push(`<p>Of the ${hf.weeks} here with published hours: ${hf.sun} open Sunday · ${hf.late} open past 8 PM · ${hf.h24} open 24 hours.</p>`);
@@ -1168,15 +1169,16 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   }
 
   const catPhrase = t.phrase || t.label.toLowerCase();
+  const labLowC = t.label.toLowerCase(); // QA6: count FAQs take the plural label ("How many hair salons are listed"), never the singular phrase
   const catFaqs = [
-    [`How many ${catPhrase} are listed in ${city}, ${st}?`,
-     `${n} ${catPhrase} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
+    [`How many ${labLowC} are listed in ${city}, ${st}?`,
+     `${n} ${labLowC} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
   ];
   if (top.length) {
-    catFaqs.push([`Who are the top-rated ${catPhrase} in ${city}, ${st}?`,
-      top.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} reviews`).join("; ") + "."]);
+    catFaqs.push([`Who are the top-rated ${labLowC} in ${city}, ${st}?`,
+      top.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} ${revWord(x.review_count || 0)}`).join("; ") + "."]);
   }
-  catFaqs.push([`How are ${catPhrase} in ${city}, ${st} ranked?`,
+  catFaqs.push([`How are ${labLowC} in ${city}, ${st} ranked?`,
     "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more. The Sort control can reorder the list by rating, review count, or distance."]);
   const faqBlock = `<section class="faq57"><h2>Frequently asked questions</h2>` +
     catFaqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("") + `</section>`;
@@ -1529,8 +1531,8 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   const top10Html = top10.map((x, i) =>
     `<li style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eee9db">` +
     `<span style="font-weight:800;color:#0e7a5f;min-width:26px">${i + 1}</span>` +
-    `<span style="flex:1"><strong>${esc(x.name)}</strong> <span style="color:#5a6a72">· ${esc(x.city)}</span></span>` +
-    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} reviews</span></li>`).join("");
+    `<span style="flex:1"><strong><a href="/${x.path}/">${esc(x.name)}</a></strong> <span style="color:#5a6a72">· ${esc(x.city)}</span></span>` +
+    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} ${revWord(x.review_count || 0)}</span></li>`).join("");
   const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
   const chipsHtml = chips.map((s) =>
     `<span style="display:inline-block;background:#eef4f1;border:1px solid #d7e4dc;color:#12212e;border-radius:999px;padding:6px 14px;margin:0 8px 8px 0;font-size:14px">${esc(s)}</span>`).join("");
@@ -1700,8 +1702,8 @@ function topRatedHtml(list, placeOf) {
   return list.map((x, i) =>
     `<li style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eee9db">` +
     `<span style="font-weight:800;color:#0e7a5f;min-width:26px">${i + 1}</span>` +
-    `<span style="flex:1"><strong>${esc(x.name)}</strong> <span style="color:#5a6a72">· ${esc(placeOf(x))}</span></span>` +
-    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} reviews</span></li>`).join("");
+    `<span style="flex:1"><strong><a href="/${x.path}/">${esc(x.name)}</a></strong> <span style="color:#5a6a72">· ${esc(placeOf(x))}</span></span>` +
+    `<span>★ ${Number(x.rating).toFixed(1)} · ${x.review_count || 0} ${revWord(x.review_count || 0)}</span></li>`).join("");
 }
 
 async function renderTradeHub(db, tradeSlug) {
@@ -1898,7 +1900,7 @@ async function renderTownHub(db, stateSlug, townSlug) {
   const partner = await partnerForScope(db, rows);
   const pins = rows
     .filter((x) => x.pin_source === "pin" && typeof x.lat === "number" && typeof x.lng === "number")
-    .sort((a, b) => (b.review_count || 0) - (a.review_count || 0))
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0)) // QA6: rating first
     .slice(0, 250)
     .map((x) => ({ name: x.name, trade: (tradeBy[x.trade_slug] || {}).label || "", url: `/${x.path}/`, lat: x.lat, lng: x.lng }));
   const center = typeof town.lat === "number" ? { lat: town.lat, lng: town.lng } : null;
@@ -1910,7 +1912,7 @@ async function renderTownHub(db, stateSlug, townSlug) {
   ];
   if (top3.length) {
     faqs.push([`What are the top-rated businesses in ${town.city}?`,
-      top3.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} reviews`).join("; ") + "."]);
+      top3.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} ${revWord(x.review_count || 0)}`).join("; ") + "."]);
   }
   const tradesHtml = tradeList.map((tr) =>
     `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${tr.n}</li>`).join("");

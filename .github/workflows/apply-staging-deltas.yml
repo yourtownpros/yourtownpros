@@ -1,0 +1,207 @@
+name: Apply staging deltas (scratch D1 only)
+
+# STAGING ONLY. This workflow exists only on the preview-ui-rebuild branch
+# and must never be merged to main. It applies the SQL files under
+# scratch-deltas/ to the staging database yourtownpros-listings-scratch
+# (the pre-prod database behind ourtownpros.com) and to no other database:
+# the database name is hardcoded below, there is no input for it, and the
+# first step fails the run unless the ref is preview-ui-rebuild.
+#
+# A ledger table in the scratch database (_applied_deltas) records every
+# applied file, so re-runs skip applied files. The D1 write-quota meter
+# lives in the PRODUCTION database because the quota is account-level;
+# the guard functions below are the same shared snippet the production
+# workflow uses, with QUOTA_DB pointing at production for the meter only.
+# All delta writes go to the scratch database.
+#
+# Trigger: manual dispatch only. There is deliberately no push trigger.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ytp-d1-scratch
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  D1_DATABASE: yourtownpros-listings-scratch
+
+jobs:
+  apply-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ref guard (staging branch only)
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/preview-ui-rebuild" ]; then
+            echo "::error::This workflow may only run from preview-ui-rebuild (got $GITHUB_REF). Refusing."
+            exit 1
+          fi
+          echo "Ref guard passed: $GITHUB_REF"
+
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install wrangler (major version 4, pinned)
+        run: npm install --global wrangler@4
+
+      - name: Ensure the delta ledger table exists (scratch)
+        run: >-
+          wrangler d1 execute "$D1_DATABASE" --remote --command
+          "CREATE TABLE IF NOT EXISTS _applied_deltas
+          (filename TEXT PRIMARY KEY,
+          applied_at TEXT NOT NULL DEFAULT (datetime('now')))"
+
+      - name: Quota guard pre-flight (D1 monthly write meter)
+        shell: bash
+        run: |
+          set -euo pipefail
+          QUOTA_DB="yourtownpros-listings"
+          # ===== BEGIN shared D1 write-quota guard snippet =====
+          # Copied from deploy-and-delta.yml so the method cannot drift.
+          # QUOTA_DB names the database holding the _quota_ledger meter
+          # table: production, because the quota itself is account-level.
+          QUOTA_MONTHLY=50000000
+          QUOTA_SIGNOFF_LINE=25000000
+          quota_month="$(date -u +%Y-%m)"
+
+          quota_ensure_table() {
+            wrangler d1 execute "$QUOTA_DB" --remote --command \
+              "CREATE TABLE IF NOT EXISTS _quota_ledger (month TEXT PRIMARY KEY, writes_estimated INTEGER NOT NULL DEFAULT 0)"
+          }
+
+          quota_mtd() {
+            wrangler d1 execute "$QUOTA_DB" --remote --json \
+              --command "SELECT COALESCE((SELECT writes_estimated FROM _quota_ledger WHERE month = '$quota_month'), 0) AS n" \
+              | jq -r '.[0].results[0].n'
+          }
+
+          quota_estimate_files() {
+            local total=0 f n
+            for f in "$@"; do
+              n="$(grep -ciE 'INSERT[[:space:]]+INTO' "$f" || true)"
+              total=$(( total + n * 2 ))
+            done
+            echo "$total"
+          }
+
+          quota_preflight() {
+            local est="$1" mtd total
+            quota_ensure_table
+            mtd="$(quota_mtd)"
+            total=$(( mtd + est ))
+            echo "D1 write quota guard: month (UTC) $quota_month; month-to-date estimate $mtd; this run's estimate $est; projected total $total of $QUOTA_MONTHLY; sign-off line $QUOTA_SIGNOFF_LINE."
+            if [ "$total" -gt "$QUOTA_SIGNOFF_LINE" ]; then
+              echo "::error::D1 WRITE QUOTA GUARD STOP: month-to-date estimated writes $mtd + this run's estimate $est = $total, crossing the 25,000,000 sign-off line (50% of the 50,000,000 monthly included D1 rows written, account level). NOTHING WAS APPLIED. This job needs Charles's sign-off before it may run."
+              exit 1
+            fi
+            echo "D1 write quota guard: pre-flight passed."
+          }
+          # ===== END shared D1 write-quota guard snippet =====
+          applied="$(wrangler d1 execute "$D1_DATABASE" --remote --json \
+            --command "SELECT filename FROM _applied_deltas ORDER BY filename" \
+            | jq -r '.[0].results[]?.filename' | sort || true)"
+          is_applied() {
+            printf '%s\n' "$applied" | grep -Fxq "$1"
+          }
+          shopt -s nullglob
+          to_apply=()
+          for f in scratch-deltas/*.sql; do
+            is_applied "$f" || to_apply+=("$f")
+          done
+          est="$(quota_estimate_files "${to_apply[@]}")"
+          echo "Files this run will apply: ${#to_apply[@]}; estimated writes: $est"
+          quota_preflight "$est"
+          echo "RUN_WRITE_ESTIMATE=$est" >> "$GITHUB_ENV"
+
+      - name: Apply staging deltas, ledger-guarded (scratch only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          applied="$(wrangler d1 execute "$D1_DATABASE" --remote --json \
+            --command "SELECT filename FROM _applied_deltas ORDER BY filename" \
+            | jq -r '.[0].results[]?.filename' | sort || true)"
+          is_applied() {
+            printf '%s\n' "$applied" | grep -Fxq "$1"
+          }
+          apply_one() {
+            local rel="$1"
+            if is_applied "$rel"; then
+              echo "SKIP (already in ledger): $rel"
+              return 0
+            fi
+            echo "APPLY: $rel"
+            wrangler d1 execute "$D1_DATABASE" --remote --file "$rel"
+            wrangler d1 execute "$D1_DATABASE" --remote --command \
+              "INSERT INTO _applied_deltas (filename) VALUES ('$rel')"
+            applied="$(printf '%s\n%s\n' "$applied" "$rel" | sort)"
+            echo "APPLIED AND RECORDED: $rel"
+          }
+          shopt -s nullglob
+          for f in scratch-deltas/*.sql; do
+            apply_one "$f"
+          done
+          echo "Staging delta pass complete."
+
+      - name: Report staging counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrangler d1 execute "$D1_DATABASE" --remote --json \
+            --command "SELECT (SELECT COUNT(*) FROM listings) AS listings, (SELECT COUNT(*) FROM trades) AS trades, (SELECT COUNT(*) FROM redirects) AS redirects, (SELECT value FROM meta WHERE key = 'dataset_version') AS dataset_version" \
+            | jq '.[0].results[0]'
+          {
+            echo "## Staging counts after apply"
+            echo ""
+            echo "See the step log above for listings / trades / redirects / dataset_version in yourtownpros-listings-scratch."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Quota guard record (D1 monthly write meter)
+        shell: bash
+        run: |
+          set -euo pipefail
+          QUOTA_DB="yourtownpros-listings"
+          # ===== BEGIN shared D1 write-quota guard snippet =====
+          QUOTA_MONTHLY=50000000
+          QUOTA_SIGNOFF_LINE=25000000
+          quota_month="$(date -u +%Y-%m)"
+
+          quota_ensure_table() {
+            wrangler d1 execute "$QUOTA_DB" --remote --command \
+              "CREATE TABLE IF NOT EXISTS _quota_ledger (month TEXT PRIMARY KEY, writes_estimated INTEGER NOT NULL DEFAULT 0)"
+          }
+
+          quota_mtd() {
+            wrangler d1 execute "$QUOTA_DB" --remote --json \
+              --command "SELECT COALESCE((SELECT writes_estimated FROM _quota_ledger WHERE month = '$quota_month'), 0) AS n" \
+              | jq -r '.[0].results[0].n'
+          }
+
+          quota_record() {
+            local est="$1" mtd pct
+            quota_ensure_table
+            wrangler d1 execute "$QUOTA_DB" --remote --command \
+              "INSERT INTO _quota_ledger (month, writes_estimated) VALUES ('$quota_month', $est) ON CONFLICT(month) DO UPDATE SET writes_estimated = writes_estimated + excluded.writes_estimated"
+            mtd="$(quota_mtd)"
+            pct="$(awk -v m="$mtd" -v q="$QUOTA_MONTHLY" 'BEGIN { printf "%.2f", (q > 0 ? m * 100 / q : 0) }')"
+            echo "D1 write quota meter: month (UTC) $quota_month is now at $mtd estimated writes ($pct% of $QUOTA_MONTHLY monthly included)."
+            {
+              echo "## D1 write quota meter"
+              echo ""
+              echo "Month (UTC): $quota_month"
+              echo "This run's estimated writes: $est"
+              echo "Month-to-date estimated writes: $mtd of $QUOTA_MONTHLY ($pct%)"
+              echo "Sign-off line: $QUOTA_SIGNOFF_LINE (50%); a run that would cross it fails before applying anything."
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+          # ===== END shared D1 write-quota guard snippet =====
+          quota_record "${RUN_WRITE_ESTIMATE:-0}"

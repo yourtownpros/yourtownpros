@@ -12,6 +12,15 @@ name: Deploy Worker and apply D1 deltas
 # Site pages are not deployed here: Cloudflare Pages builds the static site
 # from this repo on its own. This workflow runs only when the Worker, the
 # deltas, or this file change.
+#
+# APPLY REPORT (added Nov 30, 2026 at the owner's order): every run writes an
+# apply report back to git under apply-reports/ (one markdown file per run),
+# listing each file applied with its statement count and rows changed, every
+# failure with its error, and the count of files skipped as already applied.
+# The report is written by a separate job (apply-report) whose only extra
+# permission is contents: write; it runs even when the apply job fails, so a
+# failed apply still leaves its report in git. Nothing loads to production
+# without this report existing.
 
 on:
   push:
@@ -54,6 +63,24 @@ jobs:
 
       - name: Install wrangler (major version 4, pinned)
         run: npm install --global wrangler@4
+
+      - name: Init apply report
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT_DIR="$RUNNER_TEMP/apply-report-data"
+          mkdir -p "$REPORT_DIR"
+          {
+            echo "database=$D1_DATABASE"
+            echo "stage=init"
+            echo "status=NOT_REACHED"
+            echo "apply_baseline=${{ inputs.apply_baseline }}"
+            echo "write_estimate="
+            echo "skipped_count=0"
+            echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$REPORT_DIR/meta.env"
+          : > "$REPORT_DIR/files.tsv"
+          echo "REPORT_DIR=$REPORT_DIR" >> "$GITHUB_ENV"
 
       - name: Account usage meter (GraphQL, pre-write guard)
         shell: bash
@@ -440,6 +467,9 @@ jobs:
           echo "Files this run will apply: ${#to_apply[@]}; estimated writes: $est"
           quota_preflight "$est"
           echo "RUN_WRITE_ESTIMATE=$est" >> "$GITHUB_ENV"
+          if [ -n "${REPORT_DIR:-}" ] && [ -f "$REPORT_DIR/meta.env" ]; then
+            sed -i "s/^stage=.*/stage=preflight-passed/; s/^write_estimate=.*/write_estimate=$est/" "$REPORT_DIR/meta.env"
+          fi
 
       - name: Apply baseline (if requested) and deltas, ledger-guarded
         shell: bash
@@ -456,20 +486,45 @@ jobs:
             printf '%s\n' "$applied" | grep -Fxq "$1"
           }
 
+          REPORT_DIR="${REPORT_DIR:-$RUNNER_TEMP/apply-report-data}"
+          mkdir -p "$REPORT_DIR"
+          : >> "$REPORT_DIR/files.tsv"
+          sed -i "s/^stage=.*/stage=apply/; s/^status=.*/status=IN_PROGRESS/" "$REPORT_DIR/meta.env" || true
+          skipped=0
+
           apply_one() {
             local rel="$1"
             if is_applied "$rel"; then
               echo "SKIP (already in ledger): $rel"
+              skipped=$((skipped + 1))
               return 0
             fi
             echo "APPLY: $rel"
-            # Any SQL error makes wrangler exit nonzero, and set -e fails
-            # the job loudly before the file is recorded.
-            wrangler d1 execute "$D1_DATABASE" --remote --file "$rel"
-            wrangler d1 execute "$D1_DATABASE" --remote --command \
-              "INSERT INTO _applied_deltas (filename) VALUES ('$rel')"
-            applied="$(printf '%s\n%s\n' "$applied" "$rel" | sort)"
-            echo "APPLIED AND RECORDED: $rel"
+            # Any SQL error makes wrangler exit nonzero. The failure is
+            # written into the apply report first, then the job fails loudly
+            # before the file is recorded, exactly as before.
+            local out="$REPORT_DIR/last-apply.json" err="$REPORT_DIR/last-apply.err"
+            if wrangler d1 execute "$D1_DATABASE" --remote --json --file "$rel" > "$out" 2> "$err"; then
+              local stmts changed written
+              if stmts="$(jq -e 'length' "$out" 2>/dev/null)"; then
+                changed="$(jq '[.[].meta.changes // 0] | add // 0' "$out")"
+                written="$(jq '[.[].meta.rows_written // 0] | add // 0' "$out")"
+              else
+                stmts="unparsed"; changed="unparsed"; written="unparsed"
+              fi
+              printf '%s\tAPPLIED\t%s\t%s\t%s\n' "$rel" "$stmts" "$changed" "$written" >> "$REPORT_DIR/files.tsv"
+              wrangler d1 execute "$D1_DATABASE" --remote --command \
+                "INSERT INTO _applied_deltas (filename) VALUES ('$rel')"
+              applied="$(printf '%s\n%s\n' "$applied" "$rel" | sort)"
+              echo "APPLIED AND RECORDED: $rel (statements: $stmts, rows changed: $changed, rows written: $written)"
+            else
+              printf '%s\tFAILED\t\t\t\n' "$rel" >> "$REPORT_DIR/files.tsv"
+              tail -n 30 "$err" > "$REPORT_DIR/error.txt" || true
+              sed -i "s/^skipped_count=.*/skipped_count=$skipped/" "$REPORT_DIR/meta.env" || true
+              sed -i "s/^status=.*/status=FAILED/" "$REPORT_DIR/meta.env" || true
+              echo "::error::APPLY FAILED: $rel (see the apply report for the error)"
+              exit 1
+            fi
           }
 
           shopt -s nullglob
@@ -487,6 +542,8 @@ jobs:
             apply_one "$f"
           done
 
+          sed -i "s/^skipped_count=.*/skipped_count=$skipped/" "$REPORT_DIR/meta.env" || true
+          sed -i "s/^stage=.*/stage=complete/; s/^status=.*/status=SUCCESS/" "$REPORT_DIR/meta.env" || true
           echo "Deploy and delta pass complete."
 
       - name: Quota guard record (D1 monthly write meter)
@@ -575,3 +632,113 @@ jobs:
           # (the default step condition), so the meter is charged
           # only for applies that actually completed.
           quota_record "${RUN_WRITE_ESTIMATE:-0}"
+
+      - name: Upload apply report data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apply-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/apply-report-data
+          if-no-files-found: ignore
+          retention-days: 30
+
+  apply-report:
+    # Writes the run's apply report back to git under apply-reports/. Runs
+    # even when the apply job failed, so a failed apply still leaves its
+    # report. This job is the only one with contents: write.
+    needs: deploy-and-delta
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download apply report data
+        uses: actions/download-artifact@v4
+        with:
+          name: apply-report-${{ github.run_id }}
+          path: apply-report-data
+        continue-on-error: true
+
+      - name: Write the apply report to git
+        shell: bash
+        run: |
+          set -euo pipefail
+          data="apply-report-data"
+          stamp="$(date -u +%Y-%m-%dT%H%M%SZ)"
+          report="apply-reports/${stamp}-run-${{ github.run_id }}.md"
+          mkdir -p apply-reports
+          meta() { grep -E "^$1=" "$data/meta.env" 2>/dev/null | head -n 1 | cut -d= -f2- || true; }
+          database="$(meta database)"; database="${database:-unknown}"
+          stage="$(meta stage)"; stage="${stage:-unknown}"
+          status="$(meta status)"; status="${status:-NO_DATA}"
+          skipped="$(meta skipped_count)"; skipped="${skipped:-0}"
+          estimate="$(meta write_estimate)"
+          applied_count=0; failed_count=0; total_changed=0; total_written=0
+          if [ -f "$data/files.tsv" ]; then
+            applied_count="$(awk -F'\t' '$2=="APPLIED"' "$data/files.tsv" | wc -l)"
+            failed_count="$(awk -F'\t' '$2=="FAILED"' "$data/files.tsv" | wc -l)"
+            total_changed="$(awk -F'\t' '$2=="APPLIED" && $4 ~ /^[0-9]+$/ {s += $4} END {print s + 0}' "$data/files.tsv")"
+            total_written="$(awk -F'\t' '$2=="APPLIED" && $5 ~ /^[0-9]+$/ {s += $5} END {print s + 0}' "$data/files.tsv")"
+          fi
+          {
+            echo "# D1 apply report"
+            echo ""
+            echo "- Run: ${{ github.run_id }} (attempt ${{ github.run_attempt }})"
+            echo "- Workflow: ${{ github.workflow }}"
+            echo "- Branch: ${{ github.ref_name }}"
+            echo "- Commit: ${{ github.sha }}"
+            echo "- Database: $database"
+            echo "- Finished (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- Stage reached: $stage"
+            echo "- Status: $status"
+            echo "- Write estimate (quota guard): ${estimate:-not recorded}"
+            echo "- Files applied: $applied_count"
+            echo "- Files failed: $failed_count"
+            echo "- Files skipped (already in the _applied_deltas ledger): $skipped"
+            echo "- Total rows changed (applied files): $total_changed"
+            echo "- Total rows written (applied files): $total_written"
+            echo ""
+            echo "## Files"
+            echo ""
+            if [ -s "$data/files.tsv" ]; then
+              echo "| File | Result | Statements | Rows changed | Rows written |"
+              echo "|---|---|---:|---:|---:|"
+              while IFS=$'\t' read -r f st n c w; do
+                [ -n "$f" ] || continue
+                echo "| $f | $st | $n | $c | $w |"
+              done < "$data/files.tsv"
+            else
+              echo "No files were applied or attempted in this run."
+            fi
+            if [ -f "$data/error.txt" ]; then
+              echo ""
+              echo "## Failure detail (last lines of the failing apply)"
+              echo ""
+              echo '```'
+              cat "$data/error.txt"
+              echo '```'
+            fi
+            echo ""
+            echo "The full record of every file ever applied lives in the D1 _applied_deltas ledger table."
+          } > "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$report"
+          git commit -m "D1 apply report for run ${{ github.run_id }} [skip ci]"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              echo "Apply report pushed: $report"
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; fetching and rebasing, then retrying."
+            git pull --rebase origin "${{ github.ref_name }}"
+          done
+          echo "::error::Could not push the apply report after 3 attempts."
+          exit 1

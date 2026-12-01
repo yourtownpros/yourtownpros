@@ -31,10 +31,11 @@ el.addEventListener("click",function(){if(map.scrollWheelZoom&&!map.scrollWheelZ
 if(window.matchMedia&&window.matchMedia("(max-width:767px)").matches&&map.dragging){map.dragging.disable();el.addEventListener("click",function(){map.dragging.enable()},{once:true})}
 var pts=[];
 cities.slice().sort(function(a,b){return b.n-a.n}).forEach(function(c){if(typeof c.lat!=="number"||typeof c.lng!=="number")return;
-var r=Math.min(22,5+Math.sqrt(c.n)*1.7);
-var m=L.circleMarker([c.lat,c.lng],{radius:r,color:"#0b5c46",weight:1.5,fillColor:"#0e7a5f",fillOpacity:.55}).addTo(map);
-m.bindPopup("<strong>"+esc(c.name)+"</strong><br>"+c.n+" med spas<br><a href=\""+esc(c.url)+"\">View city page</a>");
-if(c.n>=8){L.marker([c.lat,c.lng],{interactive:false,icon:L.divIcon({className:"ytp-citycount",html:"<span>"+c.n+"</span>",iconSize:[Math.round(r*2),Math.round(r*2)],iconAnchor:[Math.round(r),Math.round(r)]})}).addTo(map)}
+var d=Math.round(Math.min(44,10+Math.sqrt(c.n)*3.4));
+var fs=d>=26?13:(d>=20?11:9);
+var label=d>=19?c.n:"";
+var m=L.marker([c.lat,c.lng],{icon:L.divIcon({className:"",html:'<div class="ytp-bub" style="width:'+d+'px;height:'+d+'px;font-size:'+fs+'px">'+label+'</div>',iconSize:[d,d],iconAnchor:[Math.round(d/2),Math.round(d/2)]})}).addTo(map);
+m.bindPopup("<strong>"+esc(c.name)+"</strong><br>"+c.n+" med spas<br><a href=""+esc(c.url)+"">View city page</a>");
 pts.push([c.lat,c.lng])});
 if(pts.length>1){map.fitBounds([[36.9,-109.1],[41.05,-102.0]],{padding:[10,10]});map.setMinZoom(Math.max(4,map.getZoom()-1))}else{map.setView([ctr.lat,ctr.lng],7)}
 })();</script>

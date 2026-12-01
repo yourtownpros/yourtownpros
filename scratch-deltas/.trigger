@@ -1,1 +1,1 @@
-cuisine load trigger: 2026-12-01T01:24:50Z
+apply-report smoke test 2026-11-30 21:36 MT

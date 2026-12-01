@@ -221,12 +221,27 @@ const ATTR_PHRASE = { "Family-owned": "family-owned", "Locally owned": "locally 
 
 function amenParts(l) {
   const out = { attrs: [], services: [], since: null };
-  if (!l.amen_html) return out;
-  for (const m of l.amen_html.matchAll(/<span>(.*?)<\/span>/g)) {
-    const sp = unesc(m[1]);
-    if (Object.prototype.hasOwnProperty.call(ATTR_PHRASE, sp)) out.attrs.push(sp);
-    else if (/^Since \d{4}$/.test(sp)) out.since = sp.split(" ")[1];
-    else out.services.push(sp);
+  if (l.amen_html) {
+    for (const m of l.amen_html.matchAll(/<span>(.*?)<\/span>/g)) {
+      const sp = unesc(m[1]);
+      if (Object.prototype.hasOwnProperty.call(ATTR_PHRASE, sp)) out.attrs.push(sp);
+      else if (/^Since \d{4}$/.test(sp)) out.since = sp.split(" ")[1];
+      else out.services.push(sp);
+    }
+  }
+  if (!out.services.length && l.services_json) {
+    try {
+      const sj = JSON.parse(l.services_json);
+      if (Array.isArray(sj)) {
+        const nm = (l.name || "").toLowerCase();
+        for (const s of sj) {
+          if (typeof s !== "string") continue;
+          const v = s.trim();
+          if (!v || v.toLowerCase() === nm) continue;
+          out.services.push(v);
+        }
+      }
+    } catch (e) {}
   }
   return out;
 }
@@ -399,7 +414,13 @@ function about(l, t, st, towns, catSet) {
 }
 
 function amen(l) {
-  return l.amen_html ? `<h2>Amenities and services</h2><div class="amen57">${l.amen_html}</div>` : "";
+  if (l.amen_html) return `<h2>Amenities and services</h2><div class="amen57">${l.amen_html}</div>`;
+  const ap = amenParts(l);
+  if (ap.services.length) {
+    const chips = ap.services.map((s) => `<span>${esc(s)}</span>`).join("");
+    return `<h2>Services</h2><div class="amen57">${chips}</div>`;
+  }
+  return "";
 }
 // D1-rendered fleet topic blocks (v5.69): a listing row may carry a
 // topic_html block (the Before you hire general-guidance section the

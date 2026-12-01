@@ -7,8 +7,8 @@ compatibility_date = "2026-11-14"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "yourtownpros-listings"
-database_id = "845f5cc7-19ad-4d75-b720-a1289ff48fd1"
+database_name = "yourtownpros-listings-scratch"
+database_id = "9940d0e8-ef8b-4b1e-b30e-d1332ae5d120"
 
 [placement]
 mode = "smart"

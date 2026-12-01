@@ -119,7 +119,10 @@ export async function onRequest(context) {
   if (isCategoryShape || isStateShape) {
     try {
       const rendered = await renderer.fetch(request, env, context);
-      if (rendered.status !== 404) {
+      if (
+        rendered.status === 200 ||
+        (rendered.status >= 300 && rendered.status < 400)
+      ) {
         return rendered;
       }
     } catch (err) {

@@ -1227,3 +1227,14 @@ header.hdr57 .brand{font-size:20px}
 .hsearch57 input{font-size:16px}
 .result-card{max-width:100%}
 }
+
+/* ==========================================================================
+   QA PASS 2 FIX (Nov 30 2026): the Sign in control (.hsignin) was left out
+   of the U-01 legacy remap above, so it took the dark-group colors (line
+   973) with no button geometry: no height, no padding, no radius. It
+   rendered as a small black rectangle hugging the text (owner report,
+   verified on production and pre-prod). Colors unchanged (dark is Sign in
+   only, Robert Nov 29 spec); this adds exactly the remap geometry the
+   other legacy button classes received.
+   ========================================================================== */
+.hsignin{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--ytp-btn-h);min-height:var(--ytp-btn-h);padding:0 18px;border-radius:var(--ytp-btn-radius);font-size:15px;font-weight:700;line-height:1;white-space:nowrap;flex-shrink:0;box-sizing:border-box}

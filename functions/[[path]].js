@@ -59,6 +59,7 @@ const VERTICALS = new Set([
   "car-detailing",
   "casinos",
   "childcare-and-preschool",
+  "chimney",
   "chinese-restaurants",
   "chiropractors",
   "cleaners",

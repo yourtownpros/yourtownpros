@@ -1017,6 +1017,21 @@ function srchSummary(res, label, town, st) {
       return e.sslug === stF65.sslug; });
     items.sort(function (a, b) {
       return (b.count || 0) - (a.count || 0); });
+    if (!items.length && stF65) {
+      hEl.textContent = label + " in " + stF65.name;
+      document.title = label + " in " + stF65.name +
+        " | YourTownPros";
+      subEl.textContent = "No " + label.toLowerCase() +
+        " are listed in " + stF65.name + " yet.";
+      hideMap();
+      listEl.innerHTML = '<div class="sempty"><p>We list ' +
+        'pros in ' + stF65.name + ' in other categories. ' +
+        'You can <a href="/' + stF65.sslug + '/">browse all ' +
+        'pros in ' + stF65.name + '</a>, see <a href="/' +
+        slug + '/">' + esc(label) + ' in other states</a>, ' +
+        'or <a href="/add-business/">add a business</a> ' +
+        'in ' + stF65.name + '.</p></div>';
+      return; }
     if (!items.length) { emptyQueryState(label, TA65); return; }
     hEl.textContent = label + ": pick your town" +
       (stF65 ? " in " + stF65.name : "");

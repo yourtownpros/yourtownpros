@@ -248,9 +248,18 @@ function amenParts(l) {
   return out;
 }
 
+// A rating source is suppressed when the row's ratings must not
+// print at all: Birdeye rows, and rows the data pipeline relabeled
+// "Suppressed", are hidden everywhere (item 85 rule, extended to
+// the relabel so the guard cannot be defeated by the data).
+function srcSuppressed(x) {
+  const s = String(x.rating_source || "Google");
+  return s === "Birdeye" || s === "Suppressed";
+}
+
 function factsParagraph(l, t, st, ap) {
   const parts = [`${esc(l.name)} is a ${esc(t.phrase)} business in ${esc(l.city)}, ${esc(st.name)}.`];
-  if (l.rating != null && l.review_count != null && String(l.rating_source || "Google") !== "Birdeye")
+  if (l.rating != null && l.review_count != null && !srcSuppressed(l))
     parts.push(`It holds a ${esc(l.rating_text || fmtRatingCard(l.rating))}-star ` +
       `${esc(l.rating_source || "Google")} rating from ${fmtInt(l.review_count)} ${revWord(l.review_count)}.`);
   const phr = ap.attrs.map((a) => ATTR_PHRASE[a]);
@@ -273,7 +282,7 @@ function factsParagraph(l, t, st, ap) {
   let contact = `Call ${esc(l.phone)}`;
   if (l.address) contact += ` or visit ${esc(l.address)}`;
   if (l.website && l.show_website_link) contact += "; the business also has its own website, linked on this page";
-  parts.push(contact + ".");
+  if (!isClosed(l)) parts.push(contact + ".");
   return parts.join(" ");
 }
 
@@ -334,7 +343,7 @@ function head(l, t, st) {
   let desc = l.meta_desc;
   if (!desc) {
     desc = `${l.name} is a ${t.singular} in ${l.city}, ${st.name}.`;
-    if (l.rating != null && l.review_count != null && String(l.rating_source || "Google") !== "Birdeye") {
+    if (l.rating != null && l.review_count != null && !srcSuppressed(l)) {
       desc += ` It has a ${fmtRating(l.rating)}-star Google rating from ${l.review_count} ${revWord(l.review_count)}.`;
     }
     if (l.rating != null) {
@@ -390,7 +399,7 @@ function h1block(l, t) {
   // Refresh 2026-11-14: the stars line names the row's own rating source
   // (the v5.17 label fix); the label comes from the data, not a constant.
   const src = `${esc(l.rating_source || "Google")} rating`;
-  const birdeyeRow = String(l.rating_source || "Google") === "Birdeye";
+  const birdeyeRow = srcSuppressed(l);
   let s = `<h1>${esc(l.name)}</h1><span class="pill">${esc(t.label)}</span><span class="pill">${esc(l.city)}, ${l.state}</span>`;
   if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} · ${l.review_count} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
   else if (!birdeyeRow && l.rating != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} <span class="gsrc">${src}</span></p>`;
@@ -490,7 +499,17 @@ function contactDirectionsUrl(l) {
   return `https://www.google.com/maps/dir/?api=1&destination=${enc(`${l.address}, ${l.city}, ${l.state}`)}`;
 }
 
+// A listing is closed when its attrs carry the Permanently closed
+// marker (the same test h1block uses for the badge). Closed
+// listings render no call, message, directions, or claim actions.
+function isClosed(l) {
+  let attrs = [];
+  try { attrs = JSON.parse(l.attrs_json || "[]"); } catch (e) { attrs = []; }
+  return Array.isArray(attrs) && attrs.includes("Permanently closed");
+}
+
 function lochrs(l, townRow) {
+  const closed = isClosed(l);
   let left;
   const hasPin = l.pin_source === "pin" && typeof l.lat === "number" && typeof l.lng === "number";
   const elat = typeof l.lat === "number" ? l.lat : (townRow && typeof townRow.lat === "number" ? townRow.lat : null);
@@ -498,17 +517,17 @@ function lochrs(l, townRow) {
   if (hasPin) {
     const data = { mode: "pin", lat: l.lat, lng: l.lng, name: l.name, addr: lmapAddress(l) };
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div></div>` +
-      `<p><a href="${directionsUrl(l)}">Get directions</a></p>` +
+      (closed ? "" : `<p><a href="${directionsUrl(l)}">Get directions</a></p>`) +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
   } else if (typeof elat === "number" && typeof elng === "number") {
     const data = { mode: "city", lat: elat, lng: elng, city: `${l.city}, ${l.state}` };
     left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div>` +
       `<p class="mapcap">Business pins appear here as addresses are verified.</p></div>` +
-      (l.address ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
+      (l.address && !closed ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
   } else {
     left = `<div><p class="mapcap">Business pins appear here as addresses are verified.</p>` +
-      (l.address ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") + `</div>`;
+      (l.address && !closed ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") + `</div>`;
   }
   const sp62 = streetParts(l);
   const addr62 = sp62.street ? `${esc(sp62.street)}, ${esc(l.city)}, ${l.state}${sp62.zip ? " " + sp62.zip : ""}` : `${esc(l.city)}, ${l.state}`;
@@ -518,8 +537,8 @@ function lochrs(l, townRow) {
     right += `<p class="opennow" id="ytp-opennow" data-tz="${l.hours_tz || ""}" hidden></p><ul class="hourslist">${items}</ul>`;
     if (l.hours_checked) right += `<p class="listed">Hours checked ${esc(l.hours_checked)}.</p>`;
   } else {
-    right += `<p class="hoursnone"><strong>Hours not listed yet</strong></p>` +
-      `<p class="listed claiminvite">Is this your business? <a href="/claim/?business=${l.path}&name=${enc(l.name)}">Claim this free listing</a> to add your hours.</p>`;
+    right += `<p class="hoursnone"><strong>Hours not listed yet</strong></p>`;
+    if (!closed) right += `<p class="listed claiminvite">Is this your business? <a href="/claim/?business=${l.path}&name=${enc(l.name)}">Claim this free listing</a> to add your hours.</p>`;
   }
   right += `</div>`;
   return `<div class="lochrs57">${left}${right}</div>`;
@@ -585,6 +604,7 @@ function needOptsHtml(slug) {
 }
 
 function matchopen(l, t, similars, held) {
+  if (isClosed(l)) return "";
   // Ship 2 E8.1: the match form is collapsed behind a details button.
   // Item 49: the heading follows the trade's CTA mode; walk-in
   // trades lead with direct contact actions and keep the form as
@@ -619,6 +639,7 @@ function matchopen(l, t, similars, held) {
 }
 
 function contact(l, held) {
+  if (isClosed(l)) return "";
   let s = `<div class="bizcard57"><h2>Contact</h2>`;
   if (l.phone && !held) s += `<p><a class="tel" href="tel:${l.phone_digits}">${callLabel(l, ctaMode(l.trade_slug))}${esc(l.phone)}</a></p>`;
   if (l.show_website_link && l.website)
@@ -632,6 +653,7 @@ function contact(l, held) {
 }
 
 function claimstrip(l, held) {
+  if (isClosed(l)) return "";
   if (held) {
     // Held-page v3 rule 1: the official number stays on the page,
     // de-emphasized under the match form, never as a Call button.
@@ -688,7 +710,7 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
   const cards = similars.map((x) => {
     let c = `<div class="card"><h3><a href="/${x.path}/">${esc(x.name)}</a></h3>`;
     const xsrc = `${esc(x.rating_source || "Google")} rating`;
-    const xBirdeye = String(x.rating_source || "Google") === "Birdeye";
+    const xBirdeye = srcSuppressed(x);
     if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.review_count != null) c += `<div class="stars">${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
@@ -756,7 +778,7 @@ async function renderListing(db, path) {
   // at 192 mi and Jacksonville at 312 mi. Below 3 same-trade pros
   // inside the radius, the rail fills at render time (the
   // nearest-fill owed since item 5): nearest same-trade towns inside
-  // the radius first, then other trades in the same town. The county
+  // the radius only (the cross-trade town fill was removed Dec 2, 2026). The county
   // tier of the fallback chain needs county data the D1 towns table
   // does not carry, so it stays a static-generator tier.
   const townBySlug = new Map(towns.map((x) => [x.city_slug, x]));
@@ -796,16 +818,6 @@ async function renderListing(db, path) {
         simRows.push(x); have.add(x.path);
       }
     }
-    if (simRows.length < 3) {
-      const t2Res = await db.prepare(
-        "SELECT * FROM listings WHERE state = ? AND city_slug = ? AND trade_slug != ? AND path != ? ORDER BY review_count DESC")
-        .bind(l.state, l.city_slug, l.trade_slug, path).all();
-      for (const x of (t2Res.results || [])) {
-        if (simRows.length >= 4) break;
-        if (have.has(x.path) || holdSet.has(x.path)) continue;
-        simRows.push(x); have.add(x.path);
-      }
-    }
     simRows = simRows.slice(0, 4);
   }
   // Item 109 rail filter (2026-11-29): a held or noindex listing never
@@ -815,6 +827,16 @@ async function renderListing(db, path) {
 
   const townRow57 = towns.find((x) => x.city_slug === l.city_slug) || null;
   let html = TEMPLATE;
+  if (isClosed(l)) {
+    // Closed listing: the match form fields are baked into the
+    // template after the MATCHOPEN slot (which already renders
+    // nothing), and the suggest-edit footer carries a claim line;
+    // neither is a slot, so both are cut from the template here.
+    const mStart = html.indexOf("{{MATCHOPEN}}");
+    const mEnd = html.indexOf("</form></div>", mStart);
+    if (mStart >= 0 && mEnd > mStart) html = html.slice(0, mStart) + html.slice(mEnd + "</form></div>".length);
+    html = html.split(`<p class="claiminvite">Own this business? <a href="/claim/">Claim your listing</a></p>`).join("");
+  }
   const slots = {
     "{{HEAD}}": head(l, t, st),
     "{{CRUMB}}": crumb(l, t, st),
@@ -1068,9 +1090,9 @@ function svgStars(r) {
   return out;
 }
 
-// A rating prints only when it exists and its source is not Birdeye.
+// A rating prints only when it exists and its source is not suppressed.
 function catShowRating(x) {
-  return x.rating != null && String(x.rating_source || "Google") !== "Birdeye";
+  return x.rating != null && !srcSuppressed(x);
 }
 
 function catDistMi(x, town) {
@@ -1095,7 +1117,10 @@ function catCard(x, n, town, t) {
     c += `<div class="rrow57"><span class="rmeta57">${x.review_count} ${revWord(x.review_count)}</span></div>`;
   }
   c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
-  c += `<div class="meta">${pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`}</div>`;
+  const metaLoc = (x.trade_slug === "restaurants" || t.trade_slug === "restaurants")
+    ? (x.address ? esc(x.address) : `${esc(x.city)}, ${x.state}`)
+    : (pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`);
+  c += `<div class="meta">${metaLoc}</div>`;
   c += `<div class="rlinks ract57 srch-act">`;
   if (x.phone) {
     const pl = (x.trade_slug === "towing" || x.trade_slug === "locksmiths") ? "Call Now " : "";

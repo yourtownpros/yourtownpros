@@ -1050,6 +1050,7 @@ const CATEGORY_TEMPLATE = CAT_HEADER + "\n{{CAT_MAIN}}\n" + CAT_FOOTER;
 // in the facts block come only from rows whose hours_json parses as a
 // full week through parseHours, the same rule the listing renderer uses.
 const CATEGORY_PATH = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/;
+const SUBCATEGORY_PATH = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/;
 // CATEGORY_GATE retired Nov 30 2026: every category path renders from
 // D1 now. renderCategory fails open (returns null) when a town has no
 // data, and the caller serves the static page, so removing the
@@ -1170,6 +1171,14 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     "WHERE ct.state_slug = ? AND ct.city_slug = ? AND ct.trade_slug != ? ORDER BY tr.label")
     .bind(stateSlug, citySlug, tradeSlug).all();
   const sibs = sibRes.results || [];
+  let subcats = [];
+  try {
+    const subRes = await db.prepare(
+      "SELECT subcategory, subcategory_label FROM subcategory_pages " +
+      "WHERE trade_slug = ? AND state_slug = ? AND city_slug = ? ORDER BY subcategory_label")
+      .bind(tradeSlug, stateSlug, citySlug).all();
+    subcats = subRes.results || [];
+  } catch { subcats = []; }
 
   const city = town.city, st = town.state;
   const n = rows.length;
@@ -1237,6 +1246,9 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const sibBlock = sibs.length
     ? `<div class="railcard"><h2>More pros in ${esc(city)}</h2><div class="nearlinks">${sibs.slice(0, 8).map((r) => `<a href="/${r.trade_slug}/${stateSlug}/${citySlug}/">${esc(r.label)} in ${esc(city)}, ${st}</a>`).join("")}</div><p><a href="/${stateSlug}/${citySlug}/">More local pros in ${esc(city)}, ${st}</a></p></div>`
     : "";
+  const subBlock = subcats.length
+    ? `<div class="railcard"><h2>Browse by type</h2><div class="nearlinks">${subcats.map((r) => `<a href="/${tradeSlug}/${stateSlug}/${citySlug}/${r.subcategory}/">${esc(r.subcategory_label)}</a>`).join("")}</div></div>`
+    : "";
   const nearBlock = near.length
     ? `<div class="railcard"><h2>${esc(t.short_name || t.label)} near ${esc(city)}</h2><div class="nearlinks">${near.slice(0, 6).map(([, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(t.label)} in ${esc(r.city)}, ${st}</a>`).join("")}</div></div>`
     : "";
@@ -1252,7 +1264,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<div id="results-list">${cards}</div>` +
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
-    sibBlock + nearBlock + faqBlock +
+    subBlock + sibBlock + nearBlock + faqBlock +
     `</div>` + ((pins.length || (town && typeof town.lat === "number")) ? `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` : "") + `</div>` +
     `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
@@ -1276,6 +1288,175 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   };
   const headHtml =
     `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` +
+    `<link rel="canonical" href="${url}">` +
+    `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
+    `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
+    `<meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros">` +
+    `<meta property="og:title" content="${escAttr(title)}"><meta property="og:description" content="${escAttr(desc)}">` +
+    `<meta property="og:url" content="${url}"><meta property="og:image" content="${t.og_image || ""}">` +
+    `<meta name="twitter:card" content="summary_large_image">` +
+    `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">` +
+    `<script type="application/ld+json">${pyJson(jsonld)}</script>` +
+    `<style>#results-list .srch-act{flex-wrap:wrap}#results-list .srch-act .telbtn57,#results-list .srch-act .rtel{flex:0 0 auto;overflow:visible;text-overflow:clip}#results-list .result-card h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>`;
+
+  let html = CATEGORY_TEMPLATE;
+  html = html.split("{{CAT_HEAD}}").join(headHtml);
+  html = html.split("{{CAT_MAIN}}").join(main + CAT_SCRIPTS);
+  return withAgeGate(html, tradeSlug);
+}
+
+// Subcategory browse pages (Dec 1 2026): /<trade>/<state>/<city>/<subcat>/
+// renders from D1 when a subcategory_pages row registers the combo; an
+// unregistered combo returns null and the caller serves the static
+// outcome, so nothing unregistered can be shadowed. The listing set is
+// the listings joined to listing_subcategories on path for that combo,
+// ordered as renderCategory, lead-hold filtered. Unlike category
+// pages, the labelled set itself is the curation: every labelled
+// listing shows, and indexability is page-level via the registry
+// (subcategory_pages.indexable drives the robots meta). The page
+// shell, cards, rail and scripts are the category page's. Robots: a
+// noindex meta prints only when subcategory_pages.indexable is 0.
+async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug) {
+  const t = await db.prepare("SELECT * FROM trades WHERE trade_slug = ?").bind(tradeSlug).first();
+  if (!t) return null;
+  const town = await db.prepare("SELECT * FROM towns WHERE state_slug = ? AND city_slug = ?").bind(stateSlug, citySlug).first();
+  if (!town) return null;
+  const stRow = await db.prepare("SELECT * FROM states WHERE state = ?").bind(town.state).first();
+  const stName = stRow ? stRow.name : stateSlug;
+  const page = await db.prepare("SELECT * FROM subcategory_pages WHERE trade_slug = ? AND state_slug = ? AND city_slug = ? AND subcategory = ?")
+    .bind(tradeSlug, stateSlug, citySlug, subcatSlug).first();
+  if (!page) return null;
+  const subLabel = page.subcategory_label;
+  const subLow = subLabel.toLowerCase();
+  const res = await db.prepare(
+    "SELECT listings.* FROM listings JOIN listing_subcategories ON listing_subcategories.path = listings.path " +
+    "WHERE listing_subcategories.trade_slug = ? AND listing_subcategories.state_slug = ? " +
+    "AND listing_subcategories.city_slug = ? AND listing_subcategories.subcategory = ? " +
+    "ORDER BY (listings.review_count IS NULL) ASC, listings.review_count DESC, listings.rating DESC")
+    .bind(tradeSlug, stateSlug, citySlug, subcatSlug).all();
+  const holdSet = await leadHold(db);
+  const rows = (res.results || []).filter((x) => !holdSet.has(x.path));
+  if (!rows.length) return null;
+
+  const nearRes = await db.prepare(
+    "SELECT ct.city_slug, tw.city, tw.lat, tw.lng FROM category_towns ct " +
+    "JOIN towns tw ON tw.state_slug = ct.state_slug AND tw.city_slug = ct.city_slug " +
+    "WHERE ct.trade_slug = ? AND ct.state_slug = ? AND ct.city_slug != ?")
+    .bind(tradeSlug, stateSlug, citySlug).all();
+  const near = (nearRes.results || [])
+    .map((r) => [catDistMi(r, town), r])
+    .filter(([d]) => d != null)
+    .sort((a, b) => a[0] - b[0]);
+  const sibRes = await db.prepare(
+    "SELECT ct.trade_slug, tr.label FROM category_towns ct JOIN trades tr ON tr.trade_slug = ct.trade_slug " +
+    "WHERE ct.state_slug = ? AND ct.city_slug = ? AND ct.trade_slug != ? ORDER BY tr.label")
+    .bind(stateSlug, citySlug, tradeSlug).all();
+  const sibs = sibRes.results || [];
+
+  const city = town.city, st = town.state;
+  const n = rows.length;
+  const ratedRows = rows.filter(catShowRating);
+  const withWeb = rows.filter((x) => x.website).length;
+  const hf = catHoursFacts(rows);
+  const top = [...ratedRows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0)).slice(0, 2);
+
+  const facts = [`<p><strong>${n} ${esc(subLabel)} listings</strong> in ${esc(city)}, ${st}.</p>`];
+  if (hf.weeks) facts.push(`<p>Of the ${hf.weeks} here with published hours: ${hf.sun} open Sunday · ${hf.late} open past 8 PM · ${hf.h24} open 24 hours.</p>`);
+  if (top.length) {
+    facts.push(`<p>Top-rated: ${top.map((x) => `<a href="/${x.path}/">${esc(x.name)}</a>, ★ ${Number(x.rating).toFixed(1)} ${esc(x.rating_source || "Google")} rating · ${x.review_count || 0} ${esc(x.rating_source || "Google")} reviews`).join("; ")}.</p>`);
+  }
+  if (near.length) {
+    facts.push(`<p>${esc(t.label)} are also listed in ${near.slice(0, 3).map(([d, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(r.city)}</a> (${Math.round(d)} mi)`).join(", ")}.</p>`);
+  }
+
+  const catFaqs = [
+    [`How many ${subLow} are listed in ${city}, ${st}?`,
+     `${n} ${subLow} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
+  ];
+  if (top.length) {
+    catFaqs.push([`Who are the top-rated ${subLow} in ${city}, ${st}?`,
+      top.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} ${revWord(x.review_count || 0)}`).join("; ") + "."]);
+  }
+  catFaqs.push([`How are ${subLow} in ${city}, ${st} ranked?`,
+    "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more. The Sort control can reorder the list by rating, review count, or distance."]);
+  const faqBlock = `<section class="faq57"><h2>Frequently asked questions</h2>` +
+    catFaqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("") + `</section>`;
+
+  const cards = rows.map((x, i) => catCard(x, i + 1, town, t)).join("");
+  const pins = rows
+    .filter((x) => x.pin_source === "pin" && x.lat != null && x.lng != null)
+    .map((x) => ({ lat: x.lat, lng: x.lng, name: esc(x.name), url: `/${x.path}/` }));
+
+  const rail =
+    `<aside class="cat-side" aria-label="Filters"><button type="button" class="ftoggle" id="ytp-ftoggle" aria-expanded="false" aria-controls="ytp-filters">Filters <span class="car">&#9662;</span></button>` +
+    `<div class="frail" id="ytp-filters"><h2>Filters</h2>` +
+    `<div class="fgroup"><p class="flab">Rating</p><button type="button" class="fbtn filtbtn active" data-filt="0">Any rating</button><button type="button" class="fbtn filtbtn" data-filt="4">4.0+</button><button type="button" class="fbtn filtbtn" data-filt="4.5">4.5+</button></div>` +
+    `<div class="fgroup"><p class="flab">Reviews</p><label><input type="checkbox" id="revchk"> Has reviews <span class="fcount">(${rows.filter((x) => x.review_count).length})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Claimed</p><label><input type="checkbox" id="claimchk"> Claimed / Verified <span class="fcount" id="claimcount"></span></label></div>` +
+    `<div class="fgroup"><p class="flab">Website</p><label><input type="checkbox" id="webchk"> Has a website <span class="fcount">(${withWeb})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Hours</p><label><input type="checkbox" id="openchk"> Open now (hours listed) <span class="fcount">(${hf.weeks})</span></label></div>` +
+    `<div class="fgroup"><p class="flab">Distance</p><button type="button" class="fbtn distbtn57 active" data-mi="0">Any distance</button><button type="button" class="fbtn distbtn57" data-mi="2">Within 2 mi</button><button type="button" class="fbtn distbtn57" data-mi="5">Within 5 mi</button><button type="button" class="fbtn distbtn57" data-mi="10">Within 10 mi</button><p class="listed">From ${esc(city)} center, map pins only.</p></div>` +
+    `</div>` +
+    `<div class="match matchbox" id="match"><h2>Get matched</h2><p style="margin:0">Tell us the job once. Your request comes to YourTownPros first: we match you with a local pro who can take the job. Use a card's Request button instead when you want one specific pro.</p>` +
+    `<form action="https://formsubmit.co/ajax/yourtownpros@gmail.com" method="POST" id="ytp-match-form" data-match-slug="" data-match-source="category">` +
+    `<input type="hidden" name="_subject" value="Match request"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="hidden" name="_cc" value="leads@muse.ai"><div class="hpf" aria-hidden="true"><label>Company website<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>` +
+    `<label for="m-name">Your name *</label><input id="m-name" type="text" name="name" required>` +
+    `<label for="m-phone">Your phone *</label><input id="m-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel" required><p class="fine mphone-err" role="alert" hidden style="color:#b3261e;margin:4px 0 0"></p>` +
+    `<label for="m-service">What do you need?</label><input id="m-service" type="text" name="service" placeholder="${escAttr(t.service_placeholder || "Example: water heater leaking, need it replaced")}">` +
+    `<label for="m-when">When do you need it?</label><input id="m-when" type="text" name="when" placeholder="Example: this week, weekday mornings">` +
+    `<label for="m-zip">ZIP code</label><input id="m-zip" type="text" name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code">` +
+    `<div class="fine">Free for customers, and no obligation. We do not sell your number.</div>` +
+    `<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside>`;
+
+  const featOpen =
+    `<div class="feat-open" data-feat-open="1"><p class="pstars" style="margin:0">Sponsored &middot; Featured spot open</p>` +
+    `<h2>Your business could be first here</h2><p style="margin:0">The Featured spot for ${esc(subLabel)} in ${esc(city)}, ${st} is open. A Featured business sits in this spot, at the top of this page, labeled Sponsored, ahead of every free listing.</p>` +
+    `<p style="margin:.6em 0 0"><a href="/for-business/?trade=${tradeSlug}&amp;city=${citySlug}"><strong>Get Featured for ${esc(city)}</strong></a></p>` +
+    `<p class="listed" style="margin:.6em 0 0">Run a business on this page? <a href="/claim/">Claim your free listing</a> to fix your details and hear about nearby work first.</p></div>`;
+
+  const sibBlock = sibs.length
+    ? `<div class="railcard"><h2>More pros in ${esc(city)}</h2><div class="nearlinks">${sibs.slice(0, 8).map((r) => `<a href="/${r.trade_slug}/${stateSlug}/${citySlug}/">${esc(r.label)} in ${esc(city)}, ${st}</a>`).join("")}</div><p><a href="/${stateSlug}/${citySlug}/">More local pros in ${esc(city)}, ${st}</a></p></div>`
+    : "";
+  const nearBlock = near.length
+    ? `<div class="railcard"><h2>${esc(t.short_name || t.label)} near ${esc(city)}</h2><div class="nearlinks">${near.slice(0, 6).map(([, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(t.label)} in ${esc(r.city)}, ${st}</a>`).join("")}</div></div>`
+    : "";
+
+  const main =
+    `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${tradeSlug}/">${esc(t.label)}</a> / <a href="/${tradeSlug}/${stateSlug}/">${esc(stName)}</a> / <a href="/${tradeSlug}/${stateSlug}/${citySlug}/">${esc(city)}</a> / ${esc(subLabel)}</nav>` +
+    `<h1>Top-rated ${esc(subLabel)} in ${esc(city)}, ${st}</h1>` +
+    `<section class="hubfacts catfacts">${facts.join("")}</section>` +
+    `<div class="cat-layout">${rail}<div class="cat-main">` +
+    `<div class="filterbar toolbar59"><span class="rcount" id="ytp-rcount" data-place="${escAttr(city)}, ${st}">${n} pros in ${esc(city)}, ${st}</span><span>Sort: <button type="button" class="fbtn sortbtn active" data-sort="recommended">Recommended</button> <button type="button" class="fbtn sortbtn" data-sort="rating">Rating</button> <button type="button" class="fbtn sortbtn" data-sort="reviews">Most reviewed</button> <button type="button" class="fbtn sortbtn" data-sort="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div>` +
+    `<p id="dist-note56" class="listed" hidden>Distance from ${esc(city)} center, nearest first. Listings without a map pin sort last.</p>` +
+    featOpen +
+    `<div id="results-list">${cards}</div>` +
+    `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
+    `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
+    sibBlock + nearBlock + faqBlock +
+    `</div>` + ((pins.length || (town && typeof town.lat === "number")) ? `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` : "") + `</div>` +
+    `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
+    `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
+    `</main>`;
+
+  const title = `${subLabel} in ${city}, ${st}: ${n} Local Options`;
+  const desc = `Compare ${n} ${subLow} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
+  const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/${subcatSlug}/`;
+  const robots = page.indexable === 0 ? `<meta name="robots" content="noindex">` : ``;
+  const jsonld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://yourtownpros.com/" },
+        { "@type": "ListItem", position: 2, name: t.label, item: `https://yourtownpros.com/${tradeSlug}/` },
+        { "@type": "ListItem", position: 3, name: `${subLabel} in ${city}, ${st}`, item: url },
+      ] },
+      { "@type": "ItemList", name: `Top-rated ${subLabel} in ${city}, ${st}`, numberOfItems: n,
+        itemListElement: rows.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, url: `https://yourtownpros.com/${x.path}/` })) },
+      { "@type": "FAQPage", mainEntity: catFaqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    ],
+  };
+  const headHtml =
+    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -2034,6 +2215,29 @@ export default {
             const hres = new Response(hubHtml, { headers: PAGE_HEADERS });
             if (c3) await cachePut(c3, key3, hres.clone(), ctx);
             return hres;
+          }
+        } catch { /* fall through to the static page */ }
+      }
+      // Subcategory paths render from D1 (Dec 1 2026): a registered
+      // /<trade>/<state>/<city>/<subcat>/ combo renders; an
+      // unregistered combo returns null and falls through to the
+      // static outcome. Tried before the 3-segment category match.
+      // Cached under the dataset version, like category pages.
+      const sm = SUBCATEGORY_PATH.exec(url.pathname);
+      if (sm) {
+        try {
+          const c4 = request.method === "GET" ? defaultCache() : null;
+          let key4 = null;
+          if (c4) {
+            key4 = cacheKeyFor(url, await datasetVersion(env.DB));
+            const hit4 = await cacheMatch(c4, key4);
+            if (hit4) return hit4;
+          }
+          const subHtml = await renderSubcategory(env.DB, sm[1], sm[2], sm[3], sm[4]);
+          if (subHtml !== null) {
+            const sres = new Response(subHtml, { headers: PAGE_HEADERS });
+            if (c4) await cachePut(c4, key4, sres.clone(), ctx);
+            return sres;
           }
         } catch { /* fall through to the static page */ }
       }

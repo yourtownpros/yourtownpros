@@ -11,6 +11,11 @@
 //      to ASSETS, so a town the renderer cannot serve keeps its static
 //      page byte-identical, and the render layer can never take a
 //      static path down with it.
+//   2b. A 4-segment path under an included vertical whose second
+//      segment is a state slug (a subcategory page,
+//      /<trade>/<state>/<city>/<subcategory>/) also asks the render
+//      core first, with the same ASSETS fallback; the renderer
+//      404s combos with no subcategory_pages row.
 //   3. A 2-segment path under a vertical whose second segment is a
 //      state slug (a state page, /<trade>/<state>/) also asks the
 //      render core first, with the same ASSETS fallback.
@@ -173,6 +178,11 @@ export async function onRequest(context) {
 
   const isCategoryShape =
     isGet && segments.length === 3 && VERTICALS.has(segments[0]);
+  const isSubcategoryShape =
+    isGet &&
+    segments.length === 4 &&
+    VERTICALS.has(segments[0]) &&
+    STATE_SLUGS.has(segments[1]);
   const isStateShape =
     isGet &&
     segments.length === 2 &&
@@ -185,7 +195,7 @@ export async function onRequest(context) {
   const isTownShape =
     isGet && segments.length === 2 && STATE_SLUGS.has(segments[0]);
 
-  if (isCategoryShape || isStateShape || isHubShape || isTownShape) {
+  if (isSubcategoryShape || isCategoryShape || isStateShape || isHubShape || isTownShape) {
     try {
       const rendered = await renderer.fetch(request, env, context);
       if (

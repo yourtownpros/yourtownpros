@@ -85,6 +85,40 @@ function fitTitle(full, fallback) {
   const sp = cut.lastIndexOf(" ");
   return (sp > 0 ? cut.slice(0, sp) : cut).replace(/[\s,;:|]+$/, "");
 }
+// Description fitting (Dec 2, 2026, round 3): the fitTitle principle
+// applied to meta descriptions. When a composed description exceeds
+// its cap, drop trailing segments cleanly instead of slicing
+// mid-token: first the " or visit <address>" clause (the segment the
+// raw cap used to cut mid-address, or strand as a dangling "or
+// visit"), then whole trailing sentences, then trailing comma
+// clauses, and only as a last resort a word-boundary cut that never
+// leaves a dangling conjunction or separator. A description at or
+// under the cap passes through unchanged.
+function fitDesc(desc, max) {
+  if (!desc || desc.length <= max) return desc;
+  let s = desc;
+  const vi = s.lastIndexOf(" or visit ");
+  if (vi > 0) {
+    const cand = s.slice(0, vi).replace(/[\s,;:]+$/, "") + ".";
+    if (cand.length <= max) return cand;
+    s = cand;
+  }
+  while (s.length > max) {
+    const idx = s.replace(/\.\s*$/, "").lastIndexOf(". ");
+    if (idx < 0) break;
+    s = s.slice(0, idx + 1);
+  }
+  while (s.length > max) {
+    const idx = s.lastIndexOf(", ");
+    if (idx < max * 0.5) break;
+    s = s.slice(0, idx).replace(/[\s,;:]+$/, "") + ".";
+  }
+  if (s.length <= max) return s;
+  let cut = s.slice(0, max);
+  const sp = cut.lastIndexOf(" ");
+  if (sp > 0) cut = cut.slice(0, sp);
+  return cut.replace(/[\s,;:]+$/, "").replace(/\s+(or|and|visit|the|a|an|in|of|to|with|for)$/i, "").replace(/[\s,;:]+$/, "");
+}
 const fmtNum = (v) => Number(v).toLocaleString("en-US"); // hub counts print 2,923, not 2923
 const titleCase = (s) => String(s).split(" ").map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
 const unesc = (s) => String(s ?? "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"')
@@ -375,7 +409,7 @@ function head(l, t, st) {
   // and any database the schema delta has not reached) prints nothing
   // extra, byte-identical to the pre-gate head.
   const robots = l.indexable === 0 || gateState(l) === "noindex" ? `<meta name="robots" content="noindex">` : ``;
-  return `<title>${fitTitle(title, base)}</title><meta name="description" content="${capText(desc, 160)}">` + robots +
+  return `<title>${fitTitle(title, base)}</title><meta name="description" content="${fitDesc(desc, 160)}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -1400,7 +1434,8 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const singNoun = t.singular ? titleCase(t.singular) : "Option";
   const countWord = n === 1 ? `1 Local ${singNoun}` : `${n} Local Options`;
   const title = fitTitle(`${t.label} in ${city}, ${st}: ${countWord}`, `${t.label} in ${city}, ${st}`);
-  const desc = `Compare ${n} ${t.phrase || t.label.toLowerCase()} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
+  const ratingsClause = ratedRows.length ? `, plus ratings for ${ratedRows.length} of them` : "";
+  const desc = `Compare ${n} ${t.phrase || t.label.toLowerCase()} in ${city}, ${st} with phone numbers and addresses${ratingsClause}. Get matched free with a local ${t.singular || "pro"}.`;
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/`;
   const jsonld = {
     "@context": "https://schema.org",
@@ -1416,7 +1451,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     ],
   };
   const headHtml =
-    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` +
+    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -1568,7 +1603,8 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
     `</main>`;
 
   const title = fitTitle(`${subLabel} in ${city}, ${st}: ${n} Local Options`, `${subLabel} in ${city}, ${st}`);
-  const desc = `Compare ${n} ${subLow} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
+  const ratingsClause = ratedRows.length ? `, plus ratings for ${ratedRows.length} of them` : "";
+  const desc = `Compare ${n} ${subLow} in ${city}, ${st} with phone numbers and addresses${ratingsClause}. Get matched free with a local ${t.singular || "pro"}.`;
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/${subcatSlug}/`;
   const robots = page.indexable === 0 ? `<meta name="robots" content="noindex">` : ``;
   const jsonld = {
@@ -1585,7 +1621,7 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
     ],
   };
   const headHtml =
-    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` + robots +
+    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -1888,7 +1924,7 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   let title = `${lab} in ${stName}: ${fmtNum(n)} Businesses by City | YourTownPros`;
   if (title.length > 60) title = `${lab} in ${stName} | YourTownPros`;
   let desc = `Compare ${fmtNum(n)} ${labLow} across ${fmtNum(cities.length)} ${stName} cities on a state map, with verified addresses, hours and the top-rated ${labLow} in ${stName}.`;
-  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  if (desc.length > 160) desc = fitDesc(desc, 160);
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/`;
   const jsonld = {
     "@context": "https://schema.org",
@@ -1902,7 +1938,7 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
     ],
   };
   const headHtml =
-    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` +
+    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -2001,7 +2037,7 @@ function hubHead({ title, desc, url, crumbs, faqs, ogImage }) {
       ...(faqs && faqs.length ? [{ "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }] : []),
     ],
   };
-  return `<title>${esc(capText(tt, 65))}</title><meta name="description" content="${escAttr(capText(desc, 160))}">` +
+  return `<title>${esc(capText(tt, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -2104,7 +2140,7 @@ async function renderTradeHub(db, tradeSlug) {
   let title = `${lab}: ${fmtNum(n)} Businesses in ${ns} States | YourTownPros`;
   if (title.length > 60) title = `${lab} | YourTownPros`;
   let desc = `Find ${fmtNum(n)} ${labLow} across ${ns} states on a map, with verified addresses, hours and ratings where shown.`;
-  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  if (desc.length > 160) desc = fitDesc(desc, 160);
   const url = `https://yourtownpros.com/${tradeSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: t.og_image, faqs, crumbs: [
     { name: "Home", item: "https://yourtownpros.com/" },
@@ -2180,7 +2216,7 @@ async function renderStateHub(db, stateSlug) {
   let title = `Local Pros in ${stName}: ${fmtNum(n)} Businesses in ${fmtNum(townList.length)} Towns`;
   if (title.length > 60) title = `Local Pros in ${stName} | YourTownPros`;
   let desc = `Find local businesses across ${stName} by trade and town: ${fmtNum(n)} listings in ${fmtNum(townList.length)} towns, each with a phone number, plus addresses and ratings where shown.`;
-  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  if (desc.length > 160) desc = fitDesc(desc, 160);
   const url = `https://yourtownpros.com/${stateSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [
     { name: "Home", item: "https://yourtownpros.com/" },
@@ -2264,7 +2300,7 @@ async function renderTownHub(db, stateSlug, townSlug) {
   let title = `Local Pros in ${town.city}, ${stRow.state}: ${fmtNum(n)} Businesses | YourTownPros`;
   if (title.length > 60) title = `Local Pros in ${town.city}, ${stRow.state} | YourTownPros`;
   let desc = `Find ${fmtNum(n)} local businesses in ${town.city}, ${stRow.state} across ${tradeList.length} trades, with phone numbers, addresses and ratings where shown.`;
-  if (desc.length > 160) desc = desc.slice(0, 157) + "...";
+  if (desc.length > 160) desc = fitDesc(desc, 160);
   const url = `https://yourtownpros.com/${stateSlug}/${townSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [
     { name: "Home", item: "https://yourtownpros.com/" },

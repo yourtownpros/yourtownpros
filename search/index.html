@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Search | YourTownPros</title><meta name="description" content="Search YourTownPros by category and town: every listing within reach, nearest first."><link rel="canonical" href="https://yourtownpros.com/search/"><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:site_name" content="YourTownPros"><meta property="og:title" content="Search"><meta property="og:description" content="Search YourTownPros by category and town: every listing within reach, nearest first."><meta property="og:url" content="https://yourtownpros.com/search/"><meta property="og:image" content="https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=1200&h=630&q=70"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="../assets/ytp.css?v=20261129m01"><script src="../assets/ytp.js?v=20261129m01" defer></script><style>#ytp-srch-note{background:#fdf6e0;border:1px solid #e4d9a8;border-radius:8px;padding:10px 14px;margin:10px 0}
+<link rel="stylesheet" href="../assets/ytp.css?v=20261201q8"><script src="../assets/ytp.js?v=20261201q8" defer></script><style>#ytp-srch-note{background:#fdf6e0;border:1px solid #e4d9a8;border-radius:8px;padding:10px 14px;margin:10px 0}
 #ytp-smap-wrap{position:sticky;top:112px;height:calc(100vh - 112px)}@media(max-width:940px){#ytp-smap-wrap{position:static;height:320px}}
 .smap-load{position:absolute;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:linear-gradient(100deg,#eceee7 40%,#f7f8f3 50%,#eceee7 60%);background-size:200% 100%;animation:smapsk 1.2s linear infinite;color:#5a6672;font-size:14px;font-weight:600}
 .smap-load[hidden]{display:none}
@@ -294,6 +294,10 @@ function srchSummary(res, label, town, st) {
   function normQ(q) { return q.toLowerCase()
     .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")
     .trim(); }
+  function foldCity(s) { return String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")
+    .trim(); }
   function nearMe57(q) { var near = false, place = "";
     var m = /^(.*?)\s+near\s+(.+)$/.exec(q);
     if (m) { near = true; q = m[1].trim();
@@ -378,30 +382,29 @@ function srchSummary(res, label, town, st) {
       a.label.localeCompare(b.label); });
     return scored.slice(0, 3); }
   function findTown(CT, name, st) {
-    var crow = null, i, e;
-    name = String(name || "").trim();
-    var comma = name.lastIndexOf(",");
+    var raw = String(name || "").trim();
+    var comma = raw.lastIndexOf(",");
     if (comma > 0) {
-      var tail = name.slice(comma + 1).trim();
+      var tail = raw.slice(comma + 1).trim();
       if (/^[A-Za-z]{2}$/.test(tail) || /^[A-Za-z ]+$/.test(tail)) {
         if (!st) st = tail;
-        name = name.slice(0, comma).trim();
+        raw = raw.slice(0, comma).trim();
       }
     }
-    for (i = 0; i < CT.length; i++) { e = CT[i];
-      if (e.city.toLowerCase() === name.toLowerCase() &&
-          (!st || e.state.toLowerCase() ===
-            st.toLowerCase())) { crow = e; break; } }
-    if (!crow) { for (i = 0; i < CT.length; i++) { e = CT[i];
-      if (e.city.toLowerCase() === name.toLowerCase()) {
-        crow = e; break; } } }
-    return crow; }
+    var fn = foldCity(raw), ab = null;
+    if (st) { var so = stateOf65(st);
+      ab = so ? so.abbr : (String(st).trim().length === 2 ?
+        String(st).trim().toUpperCase() : null); }
+    for (var i = 0; i < CT.length; i++) { var e = CT[i];
+      if (foldCity(e.city) === fn &&
+          (!ab || e.state === ab)) return e; }
+    return null; }
   /* v5.32 item 65: search language helpers, the same contract
   as the header and hero resolvers. TA65 and ZIPD65 are filled
   by the load flow below. zip-index.json is built only from
   our own listing addresses (majority city per ZIP). */
   var TA65 = null, ZIPD65 = {};
-  var STATES65 = {"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"florida":["FL","florida"],"georgia":["GA","georgia"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maryland":["MD","maryland"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"virginia":["VA","virginia"],"washington":["WA","washington"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
+  var STATES65 = {"alabama":["AL","alabama"],"alaska":["AK","alaska"],"arizona":["AZ","arizona"],"arkansas":["AR","arkansas"],"california":["CA","california"],"colorado":["CO","colorado"],"connecticut":["CT","connecticut"],"delaware":["DE","delaware"],"district of columbia":["DC","district-of-columbia"],"florida":["FL","florida"],"georgia":["GA","georgia"],"hawaii":["HI","hawaii"],"idaho":["ID","idaho"],"illinois":["IL","illinois"],"indiana":["IN","indiana"],"iowa":["IA","iowa"],"kansas":["KS","kansas"],"kentucky":["KY","kentucky"],"louisiana":["LA","louisiana"],"maine":["ME","maine"],"maryland":["MD","maryland"],"massachusetts":["MA","massachusetts"],"michigan":["MI","michigan"],"minnesota":["MN","minnesota"],"mississippi":["MS","mississippi"],"missouri":["MO","missouri"],"montana":["MT","montana"],"nebraska":["NE","nebraska"],"nevada":["NV","nevada"],"new hampshire":["NH","new-hampshire"],"new jersey":["NJ","new-jersey"],"new mexico":["NM","new-mexico"],"new york":["NY","new-york"],"north carolina":["NC","north-carolina"],"north dakota":["ND","north-dakota"],"ohio":["OH","ohio"],"oklahoma":["OK","oklahoma"],"oregon":["OR","oregon"],"pennsylvania":["PA","pennsylvania"],"puerto rico":["PR","puerto-rico"],"rhode island":["RI","rhode-island"],"south carolina":["SC","south-carolina"],"south dakota":["SD","south-dakota"],"tennessee":["TN","tennessee"],"texas":["TX","texas"],"utah":["UT","utah"],"vermont":["VT","vermont"],"virginia":["VA","virginia"],"washington":["WA","washington"],"west virginia":["WV","west-virginia"],"wisconsin":["WI","wisconsin"],"wyoming":["WY","wyoming"]};
   function stateOf65(tx) {
     var low = String(tx || "").trim().toLowerCase()
       .replace(/\s+/g, " ");
@@ -626,6 +629,7 @@ function srchSummary(res, label, town, st) {
     applyFiltersFromURL61();
     syncFilterUI(); renderResults(); });
   var ALL = null, CURCROW = null, CURSLUG = "", CURLABEL = "";
+  var SRCHSUB = ""; // QA6: unfiltered geography line, restated while filters are on
   /* v5.42 item 78: bounding-box ("Search this area") state.
   AREA78 is the active box {s,w,n,e} or null; lastB78 is the
   bounds key of the last rendered view, so the button offers
@@ -730,12 +734,12 @@ function srchSummary(res, label, town, st) {
       rate = '<div class="rrow57"><span class="rstars57">' +
         starsHTML(rt) + '</span><span class="rmeta57"><strong>' +
         rt.toFixed(1) + "</strong> (" +
-        (parseInt(r.reviews, 10) || 0) + ' reviews) ' +
+        (parseInt(r.reviews, 10) || 0) + ((parseInt(r.reviews, 10) || 0) === 1 ? ' review) ' : ' reviews) ') +
         '<span class="gsrc">' + esc(r.rsrc) +
         " rating</span></span></div>"; }
     else if (r.reviews && r.rsrc !== "Birdeye") {
       rate = '<div class="rrow57"><span class="rmeta57">' +
-        r.reviews + " reviews</span></div>"; }
+        r.reviews + (r.reviews === 1 ? " review</span></div>" : " reviews</span></div>"); }
     return '<article class="result-card" data-slug="' +
       escA(slugOf(r)) + '"' + (feat ? ' data-feat="1"' : "") +
       '><div class="sicon57" aria-hidden="true">' +
@@ -803,6 +807,8 @@ function srchSummary(res, label, town, st) {
       
       map = L.map("ytp-smap", { scrollWheelZoom: false });
       var smapEl = document.getElementById("ytp-smap");
+      try { var zb78 = document.createElement("div"); zb78.className = "ytp-zoombar"; zb78.innerHTML = "<button type='button' aria-label='Zoom in'>+</button><button type='button' aria-label='Zoom out'>-</button>"; if (smapEl) { smapEl.appendChild(zb78); zb78.childNodes[0].addEventListener("click", function () { map.zoomIn(); }); zb78.childNodes[1].addEventListener("click", function () { map.zoomOut(); }); } } catch (e) {}
+      try { map.zoomControl.remove(); } catch (e) {}
       if (smapEl) smapEl.addEventListener("click",
         function () { if (map.scrollWheelZoom &&
           !map.scrollWheelZoom.enabled())
@@ -832,7 +838,7 @@ function srchSummary(res, label, town, st) {
         (p.row.rating != null ? '<p class="pstars">★ ' +
           parseFloat(p.row.rating).toFixed(1) + " · " +
           (parseInt(p.row.reviews, 10) || 0) +
-          " reviews</p>" : "") +
+          ((parseInt(p.row.reviews, 10) || 0) === 1 ? " review</p>" : " reviews</p>") : "") +
         (isFeat(p) ? '<p class="pfeat">Sponsored · ' +
           "Featured</p>" : ""), { maxWidth: 280 });
       
@@ -875,6 +881,8 @@ function srchSummary(res, label, town, st) {
     var shown = sortResults(ALL.results.filter(passF), SORT);
     if (countEl) countEl.textContent = "Showing " +
       shown.length + " of " + ALL.results.length + " pros";
+    if (subEl && SRCHSUB) { var fOn = F.rate || F.rev || F.claim || F.web || F.open || F.dist || AREA78;
+      subEl.textContent = fOn ? (shown.length + " of " + ALL.results.length + " pros match your filters \u00b7 " + SRCHSUB) : SRCHSUB; } // QA6
     var chip78 = document.getElementById("ytp-areachip78");
     if (chip78) chip78.hidden = !AREA78;
     if (!shown.length) {
@@ -1012,6 +1020,21 @@ function srchSummary(res, label, town, st) {
       return e.sslug === stF65.sslug; });
     items.sort(function (a, b) {
       return (b.count || 0) - (a.count || 0); });
+    if (!items.length && stF65) {
+      hEl.textContent = label + " in " + stF65.name;
+      document.title = label + " in " + stF65.name +
+        " | YourTownPros";
+      subEl.textContent = "No " + label.toLowerCase() +
+        " are listed in " + stF65.name + " yet.";
+      hideMap();
+      listEl.innerHTML = '<div class="sempty"><p>We list ' +
+        'pros in ' + stF65.name + ' in other categories. ' +
+        'You can <a href="/' + stF65.sslug + '/">browse all ' +
+        'pros in ' + stF65.name + '</a>, see <a href="/' +
+        slug + '/">' + esc(label) + ' in other states</a>, ' +
+        'or <a href="/add-business/">add a business</a> ' +
+        'in ' + stF65.name + '.</p></div>';
+      return; }
     if (!items.length) { emptyQueryState(label, TA65); return; }
     hEl.textContent = label + ": pick your town" +
       (stF65 ? " in " + stF65.name : "");
@@ -1080,7 +1103,7 @@ function srchSummary(res, label, town, st) {
     var qn = normQ(q), ms = [];
     if (TA && TA.names && qn) ms = TA.names.filter(
       function (e) {
-        return e.n.toLowerCase().indexOf(qn) > -1; })
+        return normQ(e.n).indexOf(qn) > -1; })
       .slice(0, 12);
     if (!ms.length) { emptyQueryState(q, TA); return; }
     hEl.textContent = "Businesses matching “" + q +
@@ -1138,7 +1161,7 @@ function srchSummary(res, label, town, st) {
       var sum = srchSummary(res, label, town, st);
       hEl.textContent = sum.heading;
       document.title = sum.heading + " | YourTownPros";
-      subEl.textContent = sum.sub;
+      subEl.textContent = sum.sub; SRCHSUB = sum.sub;
       if (sum.notice) { noteEl.textContent = sum.notice;
         noteEl.hidden = false; }
       ALL = res;
@@ -1369,7 +1392,7 @@ setTimeout(once,1500);
 });
 });
 </script></main>
-<footer><div class="foot57"><div class="fcol"><h2>About</h2><span class="fbrand">YourTown<span>Pros</span></span><p>YourTownPros is a local directory. Listings show publicly available business information. Featured placements are labeled Sponsored.</p><a href="/">Home</a><a href="/account/">My account</a><a href="/about/">About YourTownPros</a><a href="/contact/">Contact</a></div><div class="fcol"><h2>Discover</h2><a href="/plumbers/">Plumbers</a><a href="/hair-salons/">Hair Salons</a><a href="/auto-repair/">Auto Repair</a><a href="/pet-grooming/">Pet Grooming</a><a href="/electricians/">Electricians</a><a href="/cleaners/">Cleaners &amp; Laundry</a></div><div class="fcol"><h2>For Business</h2><a href="/claim/">Claim your business</a><a href="/for-business/">How YourTownPros works</a><a href="/for-business/#featured">Get featured</a><a href="/add-business/">Add a business</a><a href="/business/">Business dashboard</a></div><div class="fcol"><h2>Legal</h2><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="/copyright/">Copyright Policy</a><a href="/accessibility/">Accessibility</a></div></div><div class="footbase57">&copy; 2026 YourTownPros. Listings are built from publicly available sources; businesses can claim a listing free to request corrections.</div></footer>
+<footer><div class="foot57"><div class="fcol"><h2>About</h2><span class="fbrand">YourTown<span>Pros</span></span><p>YourTownPros is a local directory. Listings show publicly available business information. Featured placements are labeled Sponsored.</p><a href="/">Home</a><a href="/account/">My account</a><a href="/about/">About YourTownPros</a><a href="/contact/">Contact</a></div><div class="fcol"><h2>Discover</h2><a href="/plumbers/">Plumbers</a><a href="/hair-salons/">Hair Salons</a><a href="/auto-repair/">Auto Repair</a><a href="/pet-grooming/">Pet Grooming</a><a href="/electricians/">Electricians</a><a href="/cleaners/">Cleaners &amp; Laundry</a></div><div class="fcol"><h2>For Business</h2><a href="/claim/">Claim your business</a><a href="/for-business/">How YourTownPros works</a><a href="/for-business/#featured">Get featured</a><a href="/add-business/">Add a business</a><a href="/business/">Business dashboard</a></div><div class="fcol"><h2>Legal</h2><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a><a href="/copyright/">Copyright Policy</a><a href="/accessibility/">Accessibility</a><a href="/how-we-source-data/">How we source data</a><a href="/data-sources/">Data Sources</a><a href="/ratings-sources/">Ratings sources</a><a href="/how-pros-rank/">How pros rank</a></div></div><div class="footbase57">&copy; 2026 YourTownPros. Listings are built from publicly available sources; businesses can claim a listing free to request corrections.</div></footer>
 <script>
 (function(){
 var mbox=document.getElementById("match");if(!mbox)return;

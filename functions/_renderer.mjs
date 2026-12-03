@@ -2487,3 +2487,5 @@ export default {
     return response;
   },
 };
+
+// cutover touch 2026-12-03: fire deploy workflow after bulk static deletion

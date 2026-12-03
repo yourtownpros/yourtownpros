@@ -9,7 +9,7 @@
 // with hand-sent requests.
 //
 // The flow follows build plan section 2.2 exactly: JSON body only, honeypot,
-// token presence, siteverify, session check, field validation, affirmation
+// token presence, siteverify, optional session, field validation, affirmation
 // gate, server-side row assembly, service role insert. Every failure inserts
 // nothing. The status is forced to "pending" here and is never taken from
 // the request body. The Turnstile token is verified and then discarded; it
@@ -93,16 +93,16 @@ async function handleClaim(context) {
     return jsonFail(verdict.status, verdict.code, verdict.message);
   }
 
-  // Claims require sign-in today and keep that gate. The route re-checks the
-  // session and takes user_id from the validated token only (step 10).
-  const user = await validateSession(env, body.access_token);
-  if (!user) {
-    return jsonFail(
-      401,
-      "unauthorized",
-      "Sign in to send your claim, then try again."
-    );
-  }
+  // Sign-in is optional (owner decision, Dec 2, 2026): an owner can send
+  // a claim with just a contact email and the proof details, and the
+  // account is created when the claim is approved. When a session token
+  // is sent it is still validated, and user_id comes from it alone; a
+  // token that does not validate is ignored, never a reason to refuse
+  // the claim, so a stale session cannot block a signed-in owner either.
+  // Anonymous claims carry user_id null (step 10).
+  const user = body.access_token
+    ? await validateSession(env, body.access_token)
+    : null;
 
   // Step 7: field validation, mirroring the live claim form's own rules and
   // messages. Field errors are keyed by the client form's err-* paragraph
@@ -153,12 +153,14 @@ async function handleClaim(context) {
   }
   if (documentPath) {
     // Document uploads stay browser-direct in this phase (build plan section
-    // 2.2). The route receives only the path, and the path must sit under
-    // the signed-in user's own storage folder, exactly as the client builds
-    // it today.
+    // 2.2). The route receives only the path. For a signed-in claimant the
+    // path must sit under their own storage folder; for an anonymous
+    // claimant it must sit under the shared anon/ folder, exactly as the
+    // client builds it.
+    const docPrefix = user ? user.id + "/" : "anon/";
     if (
       documentPath.length > LIMITS.document_path ||
-      documentPath.indexOf(user.id + "/") !== 0 ||
+      documentPath.indexOf(docPrefix) !== 0 ||
       documentPath.indexOf("..") !== -1
     ) {
       fields.document_path = "That document link does not look right. Try the upload again, or email the document instead.";
@@ -187,7 +189,7 @@ async function handleClaim(context) {
   const row = {
     business_slug: businessSlug,
     business_name: businessName,
-    user_id: user.id,
+    user_id: user ? user.id : null,
     contact_name: contactName,
     contact_email: contactEmail,
     contact_phone: contactPhone,

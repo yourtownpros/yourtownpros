@@ -12,9 +12,9 @@
 <h2>What claiming does not include</h2>
 <p>Featured placement at the top of your town, the online booking button, and first access to matched customers are separate paid options. Claiming your listing is free.</p>
 <h2>How verification works</h2>
-<p>To keep listings in the right hands, every claim includes one quick proof that the business is yours. When you pick your business below, the form shows the proofs that work for it: an automatic match when your account email is the email we already have for the business (or shares its website domain), a short code you put on your website, in your DNS, or on the business Facebook page, or a photo of a business license or utility bill emailed to us. Approval is automatic once our check finds your proof, except for a document, which a person reviews by hand. Only when none of those work do we call the phone number on the listing as a last step.</p>
+<p>To keep listings in the right hands, every claim includes one quick proof that the business is yours. When you pick your business below, the form shows the proofs that work for it: an automatic match when the email you give us is the email we already have for the business (or shares its website domain), a short code you put on your website, in your DNS, or on the business Facebook page, or a photo of a business license or utility bill emailed to us. Approval is automatic once our check finds your proof, except for a document, which a person reviews by hand. Only when none of those work do we call the phone number on the listing as a last step.</p>
 <h2>Request your claim</h2>
-<p>Find your business below and check it is the right one. You only sign in at the end, when you send the claim: your account is how you manage the listing once it is approved, and signing in helps us check the claim really comes from the business.</p>
+<p>Find your business below and check it is the right one. There is no account and no sign-in to send a claim: your email and one proof that the business is yours are all it takes. When a claim is approved we create the account for you from the email you give here, and that account is how you manage the listing from then on.</p>
 <div id="ytp-claimwrap"><form id="ytp-claim-form" class="match" style="margin:0" novalidate><style>.ferr{display:none;color:#a33;font-size:13px;margin:2px 0 6px}.ferr.on{display:block}.errsum{display:none;background:#fdf0f0;border:1px solid #d99;border-radius:8px;padding:10px 14px;margin:0 0 12px;color:#7a1f1f;font-size:14px}.errsum.on{display:block}.errsum ul{margin:6px 0 0;padding-left:18px}.match input.fbad{border-color:#a33;outline:1px solid #a33}</style><div class="errsum" id="ytp-claim-errsum" role="alert"></div>
 <label for="claim-pick-q">Find your business</label><input type="text" id="claim-pick-q" placeholder="Start typing your business name" autocomplete="off" aria-describedby="err-pick">
 <div class="picklist" id="claim-pick-list"></div><p class="ferr" id="err-pick" role="alert"></p>
@@ -33,7 +33,7 @@
 <label for="claim-phone">Your phone</label><input type="tel" name="phone" id="claim-phone" required aria-describedby="err-phone"><p class="ferr" id="err-phone" role="alert"></p>
 <label for="claim-email">Your email</label><input type="email" name="email" id="claim-email" required aria-describedby="err-email"><p class="ferr" id="err-email" role="alert"></p>
 <label class="checkline"><input type="checkbox" name="owns_or_manages" value="yes" required aria-describedby="err-owns"><span>I own or manage this business</span></label><p class="ferr" id="err-owns" role="alert"></p><label class="checkline"><input type="checkbox" name="age_confirmed" value="yes" required aria-describedby="err-age"><span>I confirm that I am 18 or older.</span></label><p class="ferr" id="err-age" role="alert"></p>
-<div id="ytp-claim-gate" hidden><p>One last step: sign in to send your claim. Your account is how you manage the listing once it is approved.</p><button type="button" class="claimbtn" id="ytp-claim-signin">Sign in</button></div>
+
 <div class="cf-turnstile" data-sitekey="0x4AAAAAAGEaoSJo66KaSUsy"></div><button type="submit" id="ytp-claim-submit" disabled>Request claim</button><div class="fine">We check the proof you pick first: an email match, the code on your website, DNS or Facebook page, or the document you send. If none of those work, we may call the phone number on the listing as a last step before approving changes.</div><p class="fine" id="ytp-claim-error" style="color:#a33"></p></div></form></div>
 <script>
 ytpOnReady(function(A){
@@ -75,7 +75,6 @@ return items.length}
 function showServerError(code,message,fields){
 if(fields){showErrors(fields);if(message)showClaimError(message);return}
 if(code==="turnstile_missing"||code==="turnstile_failed"){showClaimError(message);if(window.turnstile&&window.turnstile.reset)window.turnstile.reset();return}
-if(code==="unauthorized"){if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError(message);return}
 showClaimError(message||"Something went wrong sending your claim. Please try again.")}
 function clearFieldErr(ev){var t=ev.target;if(!t||!t.id&&!t.name)return;var map={"claim-pick-q":"err-pick","claim-name":"err-name","claim-phone":"err-phone","claim-email":"err-email"};if(map[t.id]){ferr(map[t.id],"");setBad(t,false)}if(t.name==="owns_or_manages")ferr("err-owns","");if(t.name==="age_confirmed")ferr("err-age","");if(t.name==="vm")ferr("err-verify","")}
 
@@ -169,13 +168,14 @@ ferr("err-pick","");setBad($("claim-pick-q"),false);
 function renderMethods(){
 var box=$("claim-verify");if(!box||!chosen)return;
 if(chosen.claimed){box.innerHTML="";return}
-if(!signedIn){box.innerHTML="<p class='listed' style='margin:0'>When you send this claim, we ask you to sign in first. Then the ways to prove this business is yours appear here: an email match, a short code for your website, DNS or Facebook page, or a document you upload.</p>";var dbx=$("claim-doc-block");if(dbx)dbx.hidden=true;return}
+/* Round 2 (Dec 2, 2026): the proof methods render for every visitor; sign-in is not required at any point. */
 var vd=(verifyData&&verifyData[chosen.slug])||{email:"",website:"",domain:"",facebook:""};
 var acctEmail=(A.user&&A.user.email)?String(A.user.email).toLowerCase():"";
-var ad=acctDomain(),wd=vd.domain||domainOf(vd.website);
+if(!acctEmail){var ce=$("claim-email");acctEmail=ce?ce.value.trim().toLowerCase():""}
+var ad=acctEmail?acctEmail.split("@").pop().toLowerCase():"",wd=vd.domain||domainOf(vd.website);
 var autoOk=!!((vd.email&&acctEmail&&vd.email===acctEmail)||(wd&&ad&&wd===ad));
 var out="<p class='listed' style='margin:0 0 8px'>Pick how you will prove this business is yours. We review every claim by hand and reply by email.</p>";
-out+="<label class='vmethod"+(autoOk?"":" off")+"'><input type='radio' name='vm' aria-describedby='err-verify' value='email'"+(autoOk?" checked":" disabled")+"><strong>Email match (fastest)</strong><span class='vnote'>"+(autoOk?"Good news: your account email matches this business, so this claim approves automatically once we check it. Nothing else for you to do.":(vd.email?"We have a contact email on file for this business, but it is not the email you signed in with, so this method is not available. Pick another method below.":"We do not have a contact email on file for this business, so this method is not available. Pick another method below."))+"</span></label>";
+out+="<label class='vmethod"+(autoOk?"":" off")+"'><input type='radio' name='vm' aria-describedby='err-verify' value='email'"+(autoOk?" checked":" disabled")+"><strong>Email match (fastest)</strong><span class='vnote'>"+(autoOk?"Good news: the email you gave us matches this business, so this claim approves automatically once we check it. Nothing else for you to do.":(vd.email?"We have a contact email on file for this business, but it is not the email you gave us, so this method is not available. Pick another method below.":"We do not have a contact email on file for this business, so this method is not available. Pick another method below."))+"</span></label>";
 if(vd.website){
 out+="<label class='vmethod'><input type='radio' name='vm' aria-describedby='err-verify' value='website'><strong>Put a code on your website or in your DNS</strong><span class='vnote'>After you submit this claim we show you a short code. Add a page or a meta tag containing the code on "+esc(domainOf(vd.website))+", or add a DNS TXT record containing the code. Our check looks for it and approves your claim automatically.</span></label>";
 }else{
@@ -211,13 +211,14 @@ for(var j=0;j<btns.length;j++){(function(b){b.addEventListener("click",function(
 });
 }
 function fail(){showClaimError("Something went wrong sending your claim. Please try again.")}
-var gb=$("ytp-claim-signin");if(gb)gb.addEventListener("click",function(){A.signIn()});
+/* Round 2 (Dec 2, 2026): the sign-in button and its wiring are gone with the gate. */
 fetch("/gc-snapshot.json").then(function(r){return r.ok?r.json():null}).then(function(d){gcSnap=d||null;if(chosen)resolve()}).catch(function(){});
 /* Claim build (Nov 17, 2026): lookup first. The form
-is visible signed out; sign-in is asked only when the
-claim is sent (the submit handler reveals the sign-in
-block at the bottom of the form). Prefill happens
-only for a signed-in owner. */
+is visible signed out. Round 2 (Dec 2, 2026): sign-in
+is not asked at any point; an owner sends the claim
+with a contact email and the proof details, and the
+account is created when the claim is approved.
+Prefill happens only for a signed-in owner. */
 if(signedIn){
 var emailEl=$("claim-email");if(emailEl)emailEl.value=A.user.email||"";
 var cname=$("claim-name");if(cname&&!cname.value)cname.value=(A.user.user_metadata&&A.user.user_metadata.full_name)||A.displayName();
@@ -231,6 +232,7 @@ for(var i=0;i<d.length;i++){if(d[i].name.toLowerCase()===nm){chosen={slug:d[i].u
 }}).catch(function(){});
 fetch("/verify-data.json").then(function(r){return r.json()}).then(function(d){verifyData=d;if(chosen)renderMethods()}).catch(function(){});
 fetch("/biz-data.json").then(function(r){return r.json()}).then(function(d){bizData=d;renderChips()}).catch(function(){});
+var cem=$("claim-email");if(cem)cem.addEventListener("change",function(){if(chosen&&!chosen.claimed)renderMethods()});
 if(form)form.addEventListener("change",function(ev){
 if(!ev.target||ev.target.name!=="vm")return;
 var db=$("claim-doc-block");if(db)db.hidden=ev.target.value!=="document";
@@ -255,10 +257,10 @@ var emv=$("claim-email").value.trim();
 if(!emv)errs.email="Enter your email address.";else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emv))errs.email="That email address does not look complete. Check it and try again.";
 var ow=form.querySelector("input[name='owns_or_manages']");if(ow&&!ow.checked)errs.owns="Check the box to confirm you own or manage this business.";
 var ag=form.querySelector("input[name='age_confirmed']");if(ag&&!ag.checked)errs.age="Please confirm that you are 18 or older.";
-if(signedIn&&chosen&&!method)errs.verify="Pick a verification method so we know how you will prove the business is yours.";
+if(chosen&&!method)errs.verify="Pick a verification method so we know how you will prove the business is yours.";
 if(showErrors(errs))return;
 showClaimError("");
-if(!signedIn){if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError("Sign in to send your claim.");return}
+
 var docF=(method==="document"&&docFile&&docFile.files&&docFile.files.length)?docFile.files[0]:null;
 if(docF&&docF.size>10485760){var dm=$("claim-doc-msg");if(dm)dm.textContent="That file is too big. Please pick a photo or PDF under 10 MB.";showClaimError("Your document is too big to upload. Pick a smaller file, or remove it and we will tell you how to email it instead.");var dbk=$("claim-doc-block");if(dbk&&dbk.scrollIntoView)dbk.scrollIntoView({block:"center"});return}
 var verifyCode=(method==="website"||method==="facebook")?code:"";
@@ -269,10 +271,13 @@ function doneClaim(){try{sessionStorage.setItem("ytpClaim",JSON.stringify({metho
 window.location.href="/claimed/"}
 function failClaim(){if(sub)sub.disabled=false;fail()}
 function sendClaim(docPath){
-A.sb.auth.getSession().then(function(res){
+var sessP=(A.sb&&A.sb.auth)?A.sb.auth.getSession():Promise.resolve(null);
+sessP.then(function(res){
 var session=res&&res.data?res.data.session:null;
+/* A session token is sent when one exists, so a signed-in owner's
+claim lands on their account; an anonymous claim sends none, and
+the route accepts it on the contact email and proof alone. */
 var token=session?session.access_token:"";
-if(!token){if(sub)sub.disabled=false;if(gate){gate.hidden=false;if(gate.scrollIntoView)gate.scrollIntoView({block:"center"})}showClaimError("Sign in with Google to send your claim, then try again.");return}
 var tsT=(form.querySelector("input[name='cf-turnstile-response']")||{}).value||"";
 var hp2=form.querySelector("input[name='company_website']");
 var body={business_slug:chosen.slug,business_name:chosen.name,contact_name:$("claim-name").value.trim(),contact_email:$("claim-email").value.trim(),contact_phone:$("claim-phone").value.trim(),relationship:($("claim-role").value||"Owner").trim()||"Owner",verify_method:method,verify_code:verifyCode,owns_or_manages:true,age_confirmed:true,turnstile_token:tsT,access_token:token,company_website:hp2?hp2.value:"",page:"/claim/"};
@@ -287,7 +292,7 @@ var ext="bin";var em=/\.([A-Za-z0-9]{1,8})$/.exec(docF.name||"");
 if(em){ext=em[1].toLowerCase()}else if(docF.type==="image/png"){ext="png"}else if(docF.type==="image/jpeg"){ext="jpg"}else if(docF.type==="application/pdf"){ext="pdf"}
 var a8=new Uint32Array(2),sfx="";
 if(window.crypto&&window.crypto.getRandomValues){window.crypto.getRandomValues(a8);sfx=(a8[0].toString(16)+a8[1].toString(16)).toUpperCase().slice(0,8)}else{sfx=Math.random().toString(16).slice(2,10).toUpperCase()}
-var dpath=A.user.id+"/"+chosen.slug+"-"+sfx+"."+ext;
+var dpath=(A.user?A.user.id:"anon")+"/"+chosen.slug+"-"+sfx+"."+ext;
 A.sb.storage.from("claim-documents").upload(dpath,docF,{cacheControl:"3600",upsert:false}).then(function(up){
 if(up&&up.error){notesVal="Document upload failed in the claim form; the claimant was shown the email route instead.";sendClaim(null)}
 else{docState="uploaded";sendClaim(dpath)}

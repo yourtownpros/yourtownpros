@@ -54,6 +54,20 @@ const enc = (s) => encodeURIComponent(String(s ?? ""))
 const fmtInt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); // Python f"{n:,}"
 const revWord = (n) => (Number(n) === 1 ? "review" : "reviews"); // QA6: "1 review", never "1 reviews"
 function capText(s, max) { if (!s || s.length <= max) return s; const cut = s.slice(0, max); const sp = cut.lastIndexOf(" "); return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:]+$/, ""); }
+// Title fitting (Dec 2, 2026, round 2): when a composed title exceeds
+// the 65 character cap, drop the suffix and use the clean short
+// template instead of slicing mid-phrase. The result never ends in a
+// partial word or a dangling separator. A title at or under the cap
+// passes through unchanged.
+function fitTitle(full, fallback) {
+  if (!full || full.length <= 65) return full;
+  if (fallback && fallback.length <= 65) return fallback;
+  const cut = (fallback || full).slice(0, 65);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > 0 ? cut.slice(0, sp) : cut).replace(/[\s,;:|]+$/, "");
+}
+const fmtNum = (v) => Number(v).toLocaleString("en-US"); // hub counts print 2,923, not 2923
+const titleCase = (s) => String(s).split(" ").map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
 const unesc = (s) => String(s ?? "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"')
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const fmtRating = (r) => Number(r).toFixed(1); // hero stars always print one decimal
@@ -342,7 +356,7 @@ function head(l, t, st) {
   // and any database the schema delta has not reached) prints nothing
   // extra, byte-identical to the pre-gate head.
   const robots = l.indexable === 0 || gateState(l) === "noindex" ? `<meta name="robots" content="noindex">` : ``;
-  return `<title>${capText(title, 65)}</title><meta name="description" content="${capText(desc, 160)}">` + robots +
+  return `<title>${fitTitle(title, base)}</title><meta name="description" content="${capText(desc, 160)}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +
@@ -1081,6 +1095,91 @@ function catDistMi(x, town) {
   return havMi([town.lat, town.lng], [x.lat, x.lng]);
 }
 
+// Storefront trades (Dec 2, 2026, round 2): walk-in premises a
+// customer travels to (food, retail, personal care, clinics,
+// facilities). Cards for these trades print the street address
+// when the listing has one, generalizing the Dec 2 restaurants fix.
+// Service-area trades (plumbers, electricians, HVAC, locksmiths,
+// towing, pest control, and similar) are NOT in this set and keep
+// the distance and Serves lines.
+const CARD_ADDRESS_TRADES = new Set([
+  "adult-entertainment",
+  "american-restaurants",
+  "animal-shelters-and-rescues",
+  "asian-restaurants",
+  "auto-parts",
+  "auto-repair",
+  "bakeries-and-cafes",
+  "banks-and-credit-unions",
+  "barbers",
+  "bars",
+  "bbq",
+  "bookstores",
+  "breakfast-and-brunch",
+  "breweries",
+  "burgers",
+  "cannabis-dispensaries",
+  "car-dealers",
+  "car-detailing",
+  "casinos",
+  "childcare-and-preschool",
+  "chinese-restaurants",
+  "chiropractors",
+  "cleaners",
+  "clothing-and-boutiques",
+  "counseling-and-therapy",
+  "dance-studios",
+  "delis-and-sandwich-shops",
+  "dentists",
+  "diners",
+  "entertainment-venues",
+  "fast-food",
+  "fitness",
+  "florists",
+  "french-restaurants",
+  "funeral-homes",
+  "gift-shops",
+  "grocery-and-convenience",
+  "hair-salons",
+  "hardware-stores",
+  "hotels",
+  "ice-cream-and-desserts",
+  "indian-restaurants",
+  "italian-restaurants",
+  "japanese-restaurants",
+  "jewelry",
+  "korean-restaurants",
+  "latin-american-restaurants",
+  "liquor-stores",
+  "martial-arts",
+  "massage",
+  "med-spas",
+  "mediterranean-restaurants",
+  "mexican-restaurants",
+  "nails",
+  "natural-skincare",
+  "optometrists",
+  "pawn-shops",
+  "pet-boarding",
+  "pet-grooming",
+  "pet-stores",
+  "physical-therapy",
+  "pizzerias",
+  "powersports-and-trailers",
+  "psilocybin-healing-centers",
+  "restaurants",
+  "seafood-restaurants",
+  "self-storage",
+  "smoke-shops",
+  "spas",
+  "steakhouses",
+  "tanning",
+  "tattoo",
+  "thai-restaurants",
+  "veterinary",
+  "vietnamese-restaurants",
+]);
+
 function catCard(x, n, town, t) {
   const show = catShowRating(x);
   const dist = catDistMi(x, town);
@@ -1098,9 +1197,12 @@ function catCard(x, n, town, t) {
     c += `<div class="rrow57"><span class="rmeta57">${x.review_count} ${revWord(x.review_count)}</span></div>`;
   }
   c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
-  const metaLoc = (x.trade_slug === "restaurants" || t.trade_slug === "restaurants")
-    ? (x.address ? esc(x.address) : `${esc(x.city)}, ${x.state}`)
-    : (pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`);
+  const storefront = CARD_ADDRESS_TRADES.has(x.trade_slug) || CARD_ADDRESS_TRADES.has(t.trade_slug);
+  const metaLoc = storefront && x.address
+    ? esc(x.address)
+    : (x.trade_slug === "restaurants" || t.trade_slug === "restaurants")
+      ? `${esc(x.city)}, ${x.state}`
+      : (pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`);
   c += `<div class="meta">${metaLoc}</div>`;
   c += `<div class="rlinks ract57 srch-act">`;
   if (x.phone) {
@@ -1276,7 +1378,9 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
     `</main>`;
 
-  const title = `${t.label} in ${city}, ${st}: ${n} Local Options`;
+  const singNoun = t.singular ? titleCase(t.singular) : "Option";
+  const countWord = n === 1 ? `1 Local ${singNoun}` : `${n} Local Options`;
+  const title = fitTitle(`${t.label} in ${city}, ${st}: ${countWord}`, `${t.label} in ${city}, ${st}`);
   const desc = `Compare ${n} ${t.phrase || t.label.toLowerCase()} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/`;
   const jsonld = {
@@ -1444,7 +1548,7 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
     `</main>`;
 
-  const title = `${subLabel} in ${city}, ${st}: ${n} Local Options`;
+  const title = fitTitle(`${subLabel} in ${city}, ${st}: ${n} Local Options`, `${subLabel} in ${city}, ${st}`);
   const desc = `Compare ${n} ${subLow} in ${city}, ${st} with phone numbers and addresses, plus ratings for ${ratedRows.length} of them. Get matched free with a local ${t.singular || "pro"}.`;
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/${subcatSlug}/`;
   const robots = page.indexable === 0 ? `<meta name="robots" content="noindex">` : ``;
@@ -1724,16 +1828,16 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   const topCity = cities[0];
   const faqs = [
     [`How many ${labLow} are in ${stName}?`,
-     `YourTownPros lists ${n} ${labLow} across ${cities.length} ${stName} cities, including ${topCity.n} in ${topCity.name}.`],
+     `YourTownPros lists ${fmtNum(n)} ${labLow} across ${fmtNum(cities.length)} ${stName} cities, including ${fmtNum(topCity.n)} in ${topCity.name}.`],
     [`Which ${stName} city has the most ${labLow}?`,
-     `${topCity.name}, with ${topCity.n} listed ${labLow}.` + (cities.length > 1 ? ` Next is ${cities[1].name} with ${cities[1].n}.` : "")],
+     `${topCity.name}, with ${fmtNum(topCity.n)} listed ${labLow}.` + (cities.length > 1 ? ` Next is ${cities[1].name} with ${fmtNum(cities[1].n)}.` : "")],
     [`How does YourTownPros verify these listings?`,
-     `We check each listing against public sources. In ${stName}, ${naddr} of the ${n} ${labLow} have a verified street address, ${nhours} have verified hours, and ${nweb} have a website on file.`],
+     `We check each listing against public sources. In ${stName}, ${fmtNum(naddr)} of the ${fmtNum(n)} ${labLow} have a verified street address, ${fmtNum(nhours)} have verified hours, and ${fmtNum(nweb)} have a website on file.`],
   ];
 
   const cards = cities.map((c) =>
     `<div class="card"><h3><a class="cardlink" href="${c.url}">${esc(lab)} in ${esc(c.name)}</a></h3>` +
-    `<div class="meta">${c.n} pro${c.n === 1 ? "" : "s"} listed</div></div>`).join("");
+    `<div class="meta">${fmtNum(c.n)} pro${c.n === 1 ? "" : "s"} listed</div></div>`).join("");
   const top10Html = top10.map((x, i) =>
     `<li style="display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eee9db">` +
     `<span style="font-weight:800;color:#0e7a5f;min-width:26px">${i + 1}</span>` +
@@ -1746,14 +1850,14 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${tradeSlug}/">${esc(lab)}</a> / ${esc(stName)}</nav>` +
     `<h1>${esc(lab)} in ${esc(stName)}</h1>` +
-    `<p class="sub">${n} businesses listed in ${cities.length} cities.</p>` +
+    `<p class="sub">${fmtNum(n)} businesses listed in ${fmtNum(cities.length)} cities.</p>` +
     `<div style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:0 0 20px">` +
     `<h2 style="margin:0 0 10px">What we verified in ${esc(stName)}</h2>` +
     `<div style="display:flex;flex-wrap:wrap;gap:24px">` +
-    `<div><strong style="font-size:22px">${n}</strong><br><span style="color:#5a6a72">${esc(labLow)} listed</span></div>` +
-    `<div><strong style="font-size:22px">${naddr} (${pct(naddr)}%)</strong><br><span style="color:#5a6a72">verified street address</span></div>` +
-    `<div><strong style="font-size:22px">${nhours} (${pct(nhours)}%)</strong><br><span style="color:#5a6a72">verified hours</span></div>` +
-    `<div><strong style="font-size:22px">${nweb} (${pct(nweb)}%)</strong><br><span style="color:#5a6a72">website on file</span></div>` +
+    `<div><strong style="font-size:22px">${fmtNum(n)}</strong><br><span style="color:#5a6a72">${esc(labLow)} listed</span></div>` +
+    `<div><strong style="font-size:22px">${fmtNum(naddr)} (${pct(naddr)}%)</strong><br><span style="color:#5a6a72">verified street address</span></div>` +
+    `<div><strong style="font-size:22px">${fmtNum(nhours)} (${pct(nhours)}%)</strong><br><span style="color:#5a6a72">verified hours</span></div>` +
+    `<div><strong style="font-size:22px">${fmtNum(nweb)} (${pct(nweb)}%)</strong><br><span style="color:#5a6a72">website on file</span></div>` +
     `</div></div>` +
     mapBlock +
     `<h2>Top cities for ${esc(labLow)}</h2><div class="grid">${cards}</div>` +
@@ -1762,9 +1866,9 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
     `<h2>${esc(stName)} ${esc(labLow)} questions</h2>` + faqHtml +
     `</main>`;
 
-  let title = `${lab} in ${stName}: ${n} Businesses by City | YourTownPros`;
+  let title = `${lab} in ${stName}: ${fmtNum(n)} Businesses by City | YourTownPros`;
   if (title.length > 60) title = `${lab} in ${stName} | YourTownPros`;
-  let desc = `Compare ${n} ${labLow} across ${cities.length} ${stName} cities on a state map, with verified addresses, hours and the top-rated ${labLow} in ${stName}.`;
+  let desc = `Compare ${fmtNum(n)} ${labLow} across ${fmtNum(cities.length)} ${stName} cities on a state map, with verified addresses, hours and the top-rated ${labLow} in ${stName}.`;
   if (desc.length > 160) desc = desc.slice(0, 157) + "...";
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/`;
   const jsonld = {
@@ -1952,7 +2056,7 @@ async function renderTradeHub(db, tradeSlug) {
   const topState = stateList[0];
   const faqs = [
     [`How many ${labLow} are listed on YourTownPros?`,
-     `${n} ${labLow} across ${ns} states. ${topState.name} has the most, with ${topState.n}.`],
+     `${fmtNum(n)} ${labLow} across ${ns} states. ${topState.name} has the most, with ${fmtNum(topState.n)}.`],
     [`How are ${labLow} ranked in each city?`,
      "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more."],
   ];
@@ -1960,7 +2064,7 @@ async function renderTradeHub(db, tradeSlug) {
   const top10 = topRatedList(rows, 10);
   const cards = stateList.map((s) =>
     `<div class="card"><h3><a class="cardlink" href="/${tradeSlug}/${s.slug}/">${esc(lab)} in ${esc(s.name)}</a></h3>` +
-    `<div class="meta">${s.n} business${s.n === 1 ? "" : "es"} in ${s.cities} cit${s.cities === 1 ? "y" : "ies"}</div></div>`).join("");
+    `<div class="meta">${fmtNum(s.n)} business${s.n === 1 ? "" : "es"} in ${fmtNum(s.cities)} cit${s.cities === 1 ? "y" : "ies"}</div></div>`).join("");
 
   let mapBlock = "", mapScripts = "";
   if (bubbles.length) {
@@ -1972,15 +2076,15 @@ async function renderTradeHub(db, tradeSlug) {
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(lab)}</nav>` +
     `<h1>${esc(lab)}</h1>` +
-    `<p class="sub">${n} businesses listed in ${ns} state${ns === 1 ? "" : "s"}.</p>` +
+    `<p class="sub">${fmtNum(n)} businesses listed in ${ns} state${ns === 1 ? "" : "s"}.</p>` +
     partner + mapBlock +
     `<h2>Browse ${esc(labLow)} by state</h2><div class="grid">${cards}</div>` +
     (top10.length ? `<h2>Top-rated ${esc(labLow)}</h2><ol style="list-style:none;margin:0;padding:0">${topRatedHtml(top10, (x) => `${x.city}, ${x.state}`)}</ol>` : "") +
     `<h2>${esc(lab)} questions</h2>` + faqHtml +
     `</main>`;
-  let title = `${lab}: ${n} Businesses in ${ns} States | YourTownPros`;
+  let title = `${lab}: ${fmtNum(n)} Businesses in ${ns} States | YourTownPros`;
   if (title.length > 60) title = `${lab} | YourTownPros`;
-  let desc = `Find ${n} ${labLow} across ${ns} states on a map, with verified addresses, hours and ratings where shown.`;
+  let desc = `Find ${fmtNum(n)} ${labLow} across ${ns} states on a map, with verified addresses, hours and ratings where shown.`;
   if (desc.length > 160) desc = desc.slice(0, 157) + "...";
   const url = `https://yourtownpros.com/${tradeSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: t.og_image, faqs, crumbs: [
@@ -2027,13 +2131,13 @@ async function renderStateHub(db, stateSlug) {
   const topTown = townList[0];
   const faqs = [
     [`How many businesses are listed in ${stName}?`,
-     `YourTownPros lists ${n} businesses across ${townList.length} ${stName} towns, in ${tradeList.length} trades.`],
+     `YourTownPros lists ${fmtNum(n)} businesses across ${fmtNum(townList.length)} ${stName} towns, in ${tradeList.length} trades.`],
     [`Which ${stName} town has the most listed businesses?`,
-     `${topTown.name}, with ${topTown.n} listed businesses.` + (townList.length > 1 ? ` Next is ${townList[1].name} with ${townList[1].n}.` : "")],
+     `${topTown.name}, with ${fmtNum(topTown.n)} listed businesses.` + (townList.length > 1 ? ` Next is ${townList[1].name} with ${fmtNum(townList[1].n)}.` : "")],
   ];
   const cards = tradeList.map((tr) =>
     `<div class="card"><h3><a class="cardlink" href="/${tr.slug}/${stateSlug}/">${esc(tr.label)} in ${esc(stName)}</a></h3>` +
-    `<div class="meta">${tr.n} business${tr.n === 1 ? "" : "es"} in ${tr.cities} cit${tr.cities === 1 ? "y" : "ies"}</div></div>`).join("");
+    `<div class="meta">${fmtNum(tr.n)} business${tr.n === 1 ? "" : "es"} in ${fmtNum(tr.cities)} cit${tr.cities === 1 ? "y" : "ies"}</div></div>`).join("");
   const cityLinks = townList.slice().sort((a, b) => a.name.localeCompare(b.name))
     .map((c) => `<a href="/${stateSlug}/${c.slug}/">${esc(c.name)}</a>`).join(" · ");
 
@@ -2047,16 +2151,16 @@ async function renderStateHub(db, stateSlug) {
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(stName)}</nav>` +
     `<h1>${esc(stName)}</h1>` +
-    `<p class="sub">${n} local businesses listed.</p>` +
+    `<p class="sub">${fmtNum(n)} local businesses listed.</p>` +
     partner + mapBlock +
     `<h2>Browse by trade in ${esc(stName)}</h2><div class="grid">${cards}</div>` +
     `<h2>Cities in ${esc(stName)}</h2><p>${cityLinks}</p>` +
     `<h2>About</h2><p>YourTownPros is a local directory. Listings show publicly available business information. Featured placements are labeled Sponsored.</p>` +
     `<h2>${esc(stName)} questions</h2>` + faqHtml +
     `</main>`;
-  let title = `Local Pros in ${stName}: ${n} Businesses in ${townList.length} Towns`;
+  let title = `Local Pros in ${stName}: ${fmtNum(n)} Businesses in ${fmtNum(townList.length)} Towns`;
   if (title.length > 60) title = `Local Pros in ${stName} | YourTownPros`;
-  let desc = `Find local businesses across ${stName} by trade and town: ${n} listings in ${townList.length} towns, each with a phone number, plus addresses and ratings where shown.`;
+  let desc = `Find local businesses across ${stName} by trade and town: ${fmtNum(n)} listings in ${fmtNum(townList.length)} towns, each with a phone number, plus addresses and ratings where shown.`;
   if (desc.length > 160) desc = desc.slice(0, 157) + "...";
   const url = `https://yourtownpros.com/${stateSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [
@@ -2114,14 +2218,14 @@ async function renderTownHub(db, stateSlug, townSlug) {
   const top3 = top10.slice(0, 3);
   const faqs = [
     [`How many businesses are listed in ${town.city}?`,
-     `YourTownPros lists ${n} businesses in ${town.city}, across ${tradeList.length} trades.`],
+     `YourTownPros lists ${fmtNum(n)} businesses in ${town.city}, across ${tradeList.length} trades.`],
   ];
   if (top3.length) {
     faqs.push([`What are the top-rated businesses in ${town.city}?`,
       top3.map((x) => `${x.name}, rated ${Number(x.rating).toFixed(1)} from ${x.review_count || 0} ${revWord(x.review_count || 0)}`).join("; ") + "."]);
   }
   const tradesHtml = tradeList.map((tr) =>
-    `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${tr.n}</li>`).join("");
+    `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${fmtNum(tr.n)}</li>`).join("");
   const mapBlock = (pins.length || center) ? (
     `<h2>Businesses in ${esc(town.city)}: the map</h2>` +
     `<p>Pins show listings with a verified street address.</p>` +
@@ -2132,15 +2236,15 @@ async function renderTownHub(db, stateSlug, townSlug) {
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${stateSlug}/">${esc(stRow.name)}</a> / ${esc(town.city)}</nav>` +
     `<h1>${esc(town.city)}, ${stRow.state}</h1>` +
-    `<p class="sub">${n} local businesses listed in ${esc(town.city)}.</p>` +
+    `<p class="sub">${fmtNum(n)} local businesses listed in ${esc(town.city)}.</p>` +
     partner + mapBlock +
     `<h2>Trades in ${esc(town.city)}</h2><ul>${tradesHtml}</ul>` +
     (top10.length ? `<h2>Top-rated in ${esc(town.city)}</h2><ol style="list-style:none;margin:0;padding:0">${topRatedHtml(top10, (x) => (tradeBy[x.trade_slug] || {}).label || "")}</ol>` : "") +
     `<h2>${esc(town.city)} questions</h2>` + faqHtml +
     `</main>`;
-  let title = `Local Pros in ${town.city}, ${stRow.state}: ${n} Businesses | YourTownPros`;
+  let title = `Local Pros in ${town.city}, ${stRow.state}: ${fmtNum(n)} Businesses | YourTownPros`;
   if (title.length > 60) title = `Local Pros in ${town.city}, ${stRow.state} | YourTownPros`;
-  let desc = `Find ${n} local businesses in ${town.city}, ${stRow.state} across ${tradeList.length} trades, with phone numbers, addresses and ratings where shown.`;
+  let desc = `Find ${fmtNum(n)} local businesses in ${town.city}, ${stRow.state} across ${tradeList.length} trades, with phone numbers, addresses and ratings where shown.`;
   if (desc.length > 160) desc = desc.slice(0, 157) + "...";
   const url = `https://yourtownpros.com/${stateSlug}/${townSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: "", faqs, crumbs: [

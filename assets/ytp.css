@@ -1,3 +1,5 @@
+/* [hidden] display fix (Dec 3, 2026): author display rules (e.g. .hsignin{display:inline-flex}) override the hidden attribute; this restores it globally. */
+[hidden]{display:none!important}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c2430;background:#fbfaf7;line-height:1.55}
 a{color:#0e7a5f}header{background:#12212e;color:#fff;padding:18px 24px}header .brand{font-size:22px;font-weight:800;letter-spacing:.2px}header .brand span{color:#35c08d}header nav a{color:#cfe3da;margin-right:18px;text-decoration:none;font-size:14px}
 .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}h1{font-size:32px;margin:.2em 0 .3em}h2{font-size:22px;margin-top:36px}.sub{color:#5a6672;font-size:17px}

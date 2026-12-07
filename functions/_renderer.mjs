@@ -1466,8 +1466,19 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     "ORDER BY (review_count IS NULL) ASC, review_count DESC, rating DESC")
     .bind(tradeSlug, town.state, citySlug).all();
   const holdSet = await leadHold(db);
-  const rows = (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) === "index");
-  if (!rows.length) return null;
+  const visible = (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) !== "hold");
+  let rows = visible.filter((x) => gateState(x) === "index");
+  // Thin category (Dec 7 2026): a registered town+trade whose listings
+  // are all below the fact bar still renders, showing its visible
+  // listings under a noindex robots meta, instead of returning null
+  // and falling through to a static 404. The page graduates to index
+  // on its own when any of its listings clears the bar.
+  let thinCat = false;
+  if (!rows.length) {
+    if (!visible.length) return null;
+    rows = visible;
+    thinCat = true;
+  }
 
   const nearRes = await db.prepare(
     "SELECT ct.city_slug, tw.city, tw.lat, tw.lng FROM category_towns ct " +
@@ -1601,8 +1612,9 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
       { "@type": "FAQPage", mainEntity: catFaqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ],
   };
+  const robots = thinCat ? `<meta name="robots" content="noindex">` : ``;
   const headHtml =
-    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` +
+    `<title>${esc(capText(title, 65))}</title><meta name="description" content="${escAttr(fitDesc(desc, 160))}">` + robots +
     `<link rel="canonical" href="${url}">` +
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32">` +
     `<link rel="apple-touch-icon" href="/apple-touch-icon.png">` +

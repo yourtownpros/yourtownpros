@@ -139,6 +139,7 @@ const VERTICALS = new Set([
   "real-estate",
   "restaurants",
   "roofing",
+  "scooter-and-e-bike-repair",
   "seafood-restaurants",
   "self-storage",
   "septic",

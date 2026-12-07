@@ -1,2 +1,0 @@
-UPDATE "listings" SET "hours_json" = '["Mon: 9 AM–6 PM", "Tue: 9 AM–6 PM", "Wed: 9 AM–6 PM", "Thu: 9 AM–6 PM", "Fri: 9 AM–6 PM", "Sat: 9 AM–4 PM", "Sun: Closed"]' WHERE "path" = 'scooter-and-e-bike-repair/scooter-repair-miami';
-UPDATE "listings" SET "hours_json" = '["Mon: 9 AM–5 PM", "Tue: 9 AM–5 PM", "Wed: 9 AM–5 PM", "Thu: 9 AM–5 PM", "Fri: 9 AM–5 PM", "Sat: 10 AM–1 PM", "Sun: Closed"]' WHERE "path" = 'scooter-and-e-bike-repair/scooter-repair-hollywood';

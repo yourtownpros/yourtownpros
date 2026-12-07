@@ -923,6 +923,157 @@ async function lookupRedirect(db, path) {
   return r || null;
 }
 
+// Live search API (Dec 7, 2026): GET /api/search reads D1 directly, so
+// search results track the same data as the rendered listing, category,
+// and hub pages. Before this, /search/ ran entirely on static JSON
+// snapshots (typeahead.json, search-shards) last rebuilt Dec 1, 2026,
+// so every listing added, removed, or corrected after that date was
+// wrong in search. The endpoint is read-only and fails with a JSON
+// error; the search page falls back to its static chain on any error,
+// so a fault here degrades search, never breaks it. Visibility mirrors
+// the rendered pages: a listing is searchable while its page is live
+// (not held, not DNC, not lead-held). Name search intentionally
+// includes noindex listings, whose pages exist and render; the old
+// static name index did the same.
+const SEARCH_RADII = [10, 15, 25];
+const SEARCH_MIN_RESULTS = 10;
+
+function searchJsonResponse(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  });
+}
+
+function likeEscape(s) {
+  return String(s).replace(/[\\%_]/g, (c) => "\\" + c);
+}
+
+async function searchNameRows(db, q) {
+  const like = "%" + likeEscape(q) + "%";
+  const pre = likeEscape(q) + "%";
+  const res = await db.prepare(
+    "SELECT l.path, l.name, l.city, l.state, l.review_count, t.label AS tlabel " +
+    "FROM listings l JOIN trades t ON t.trade_slug = l.trade_slug " +
+    "WHERE l.name LIKE ? ESCAPE '\\' AND COALESCE(l.dnc, 0) = 0 " +
+    "AND COALESCE(l.publish_state, '') != 'hold' " +
+    "ORDER BY (l.name LIKE ? ESCAPE '\\') DESC, " +
+    "(l.review_count IS NULL) ASC, l.review_count DESC LIMIT 12"
+  ).bind(like, pre).all();
+  const holds = await leadHold(db);
+  return (res.results || [])
+    .filter((r) => !holds.has(r.path))
+    .map((r) => ({ n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state }));
+}
+
+async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {
+  const t = await db.prepare("SELECT label FROM trades WHERE trade_slug = ?").bind(slug).first();
+  if (!t) return { results: [], radiusUsed: SEARCH_RADII[SEARCH_RADII.length - 1], notice: null };
+  const res = await db.prepare(
+    "SELECT l.path, l.name, l.city, l.state, l.city_slug, l.phone, l.lat, l.lng, " +
+    "l.rating, l.review_count, l.rating_source, l.hours_json, l.website, l.attrs_json, " +
+    "tw.lat AS tw_lat, tw.lng AS tw_lng " +
+    "FROM listings l " +
+    "LEFT JOIN towns tw ON tw.state_slug = l.state_slug AND tw.city_slug = l.city_slug " +
+    "WHERE l.trade_slug = ? AND COALESCE(l.dnc, 0) = 0 " +
+    "AND COALESCE(l.publish_state, '') != 'hold'"
+  ).bind(slug).all();
+  const holds = await leadHold(db);
+  const placed = [];
+  for (const r of res.results || []) {
+    if (holds.has(r.path)) continue;
+    const effLat = r.lat != null ? r.lat : r.tw_lat;
+    const effLng = r.lng != null ? r.lng : r.tw_lng;
+    if (typeof effLat !== "number" || typeof effLng !== "number") continue;
+    const d = havMi([clat, clng], [effLat, effLng]);
+    if (d == null) continue;
+    const bird = /^birdeye/i.test(String(r.rating_source || ""));
+    let attrs = [];
+    try { const a = JSON.parse(r.attrs_json || "[]"); if (Array.isArray(a)) attrs = a; } catch { attrs = []; }
+    placed.push({
+      dist: d,
+      inTown: townCitySlug ? r.city_slug === townCitySlug : false,
+      pinned: r.lat != null,
+      row: {
+        name: r.name, vertical: t.label, tslug: slug,
+        city: r.city, state: r.state, url: "/" + r.path + "/",
+        phone: r.phone || "",
+        lat: r.lat != null ? r.lat : null, lng: r.lng != null ? r.lng : null,
+        pin: r.lat != null, effLat: effLat, effLng: effLng,
+        rating: bird ? null : r.rating, reviews: bird ? null : r.review_count,
+        rsrc: bird ? "Birdeye" : (r.rating_source || "Google"),
+        hours: !!(r.hours_json && r.hours_json !== "[]" && r.hours_json !== "null"),
+        claimed: false, web: !!r.website, attrs: attrs,
+      },
+    });
+  }
+  let chosen = null, radiusUsed = SEARCH_RADII[SEARCH_RADII.length - 1];
+  for (let j = 0; j < SEARCH_RADII.length; j++) {
+    const cand = placed.filter((p) => p.dist <= SEARCH_RADII[j]);
+    if (cand.length >= SEARCH_MIN_RESULTS || j === SEARCH_RADII.length - 1) {
+      chosen = cand; radiusUsed = SEARCH_RADII[j]; break;
+    }
+  }
+  chosen.sort((a, b) => {
+    if (a.inTown !== b.inTown) return a.inTown ? -1 : 1;
+    if (Math.abs(a.dist - b.dist) > 1e-9) return a.dist - b.dist;
+    const ra = a.row.rating == null ? -1 : parseFloat(a.row.rating);
+    const rb = b.row.rating == null ? -1 : parseFloat(b.row.rating);
+    if (rb !== ra) return rb - ra;
+    const ca = parseInt(a.row.reviews, 10) || 0;
+    const cb = parseInt(b.row.reviews, 10) || 0;
+    if (cb !== ca) return cb - ca;
+    return String(a.row.name).localeCompare(String(b.row.name));
+  });
+  let notice = null;
+  if (radiusUsed > SEARCH_RADII[0]) {
+    const atDefault = placed.filter((p) => p.dist <= SEARCH_RADII[0]).length;
+    notice = "Only " + atDefault + " " + String(t.label).toLowerCase() +
+      " within " + SEARCH_RADII[0] + " miles, so we widened to " +
+      radiusUsed + " miles: " + chosen.length + " results";
+  }
+  return { results: chosen, radiusUsed: radiusUsed, notice: notice };
+}
+
+async function handleSearchApi(request, env, ctx, url) {
+  const sp = url.searchParams;
+  const mode = sp.get("mode") || "";
+  if (mode !== "name" && mode !== "radius") {
+    return searchJsonResponse({ error: "bad_mode" }, 400);
+  }
+  const cache = defaultCache();
+  let key = null;
+  if (cache) {
+    const qs = new URLSearchParams(sp);
+    qs.sort();
+    key = new Request(url.origin + url.pathname + "?" + qs.toString() +
+      "&__ytpv=" + encodeURIComponent(await datasetVersion(env.DB)), { method: "GET" });
+    const hit = await cacheMatch(cache, key);
+    if (hit) return hit;
+  }
+  let payload;
+  if (mode === "name") {
+    const q = (sp.get("q") || "").trim();
+    payload = { mode: mode, results: q.length < 2 ? [] : await searchNameRows(env.DB, q) };
+  } else {
+    const slug = (sp.get("v") || "").trim();
+    const lat = parseFloat(sp.get("lat"));
+    const lng = parseFloat(sp.get("lng"));
+    if (!slug || !isFinite(lat) || !isFinite(lng)) {
+      return searchJsonResponse({ error: "bad_request" }, 400);
+    }
+    payload = await searchRadiusRows(env.DB, slug, lat, lng, (sp.get("cslug") || "").trim());
+    payload.mode = mode;
+  }
+  payload.dataset_version = await datasetVersion(env.DB);
+  const res = searchJsonResponse(payload, 200);
+  if (cache && key) await cachePut(cache, key, res.clone(), ctx);
+  return res;
+}
+
 // Cloudflare Worker entry for listing pages (gate d). NOT deployed by this
 // build; deployment is an account step listed in ACCOUNT-STEPS.md.
 //
@@ -2344,6 +2495,11 @@ function withAgeGate(html, tradeSlug) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/search" || url.pathname === "/api/search/") {
+      if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
+      try { return await handleSearchApi(request, env, ctx, url); }
+      catch { return searchJsonResponse({ error: "search_unavailable" }, 500); }
+    }
     const m = LISTING_PATH.exec(url.pathname);
     if (!m) {
       // Hub paths render from D1 (Nov 30 2026): a 1-segment path is a

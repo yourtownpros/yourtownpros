@@ -177,6 +177,20 @@ export async function onRequest(context) {
     .filter((s) => s.length > 0);
   const isGet = request.method === "GET" || request.method === "HEAD";
 
+  // Live search API (Dec 7, 2026): /api/search is served by the render
+  // core from D1. On a core fault the JSON error is returned as-is, so
+  // the search page can fall back to its static chain.
+  if (segments.length === 2 && segments[0] === "api" && segments[1] === "search") {
+    try {
+      return await renderer.fetch(request, env, context);
+    } catch (err) {
+      return new Response(JSON.stringify({ error: "search_unavailable" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    }
+  }
+
   const isCategoryShape =
     isGet && segments.length === 3 && VERTICALS.has(segments[0]);
   const isSubcategoryShape =

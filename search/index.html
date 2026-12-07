@@ -1096,16 +1096,7 @@ function srchSummary(res, label, town, st) {
       '<p>Own a business that should be here? ' +
       '<a href="/add-business/">Add a business</a> · ' +
       '<a href="/claim/">Claim your business</a></p></div>'; }
-  function renderNameState(q, TA) {
-    setSolo(true);
-    try { var f1 = document.getElementById("ytp-q57");
-      if (f1) f1.value = q; } catch (x) {}
-    var qn = normQ(q), ms = [];
-    if (TA && TA.names && qn) ms = TA.names.filter(
-      function (e) {
-        return normQ(e.n).indexOf(qn) > -1; })
-      .slice(0, 12);
-    if (!ms.length) { emptyQueryState(q, TA); return; }
+  function renderNameCards(q, ms) {
     hEl.textContent = "Businesses matching “" + q +
       "”";
     document.title = "Search | YourTownPros";
@@ -1119,6 +1110,29 @@ function srchSummary(res, label, town, st) {
         esc(e.n) + '</a></h3><p class="rmeta57">' +
         esc(e.t) + " · " + esc(e.c) + ", " + e.s +
         "</p></div></article>"; }).join(""); }
+  function renderNameStatic(q, TA) {
+    var qn = normQ(q), ms = [];
+    if (TA && TA.names && qn) ms = TA.names.filter(
+      function (e) {
+        return normQ(e.n).indexOf(qn) > -1; })
+      .slice(0, 12);
+    if (!ms.length) { emptyQueryState(q, TA); return; }
+    renderNameCards(q, ms); }
+  function renderNameState(q, TA) {
+    setSolo(true);
+    try { var f1 = document.getElementById("ytp-q57");
+      if (f1) f1.value = q; } catch (x) {}
+    // Live D1 name search first (Dec 7, 2026); the static typeahead
+    // names are the fallback when the API cannot answer.
+    fetch("/api/search?mode=name&q=" + encodeURIComponent(q))
+      .then(function (r) {
+        if (!r.ok) throw new Error("api"); return r.json(); })
+      .then(function (d) {
+        if (d && Array.isArray(d.results)) {
+          if (d.results.length) renderNameCards(q, d.results);
+          else emptyQueryState(q, TA);
+        } else renderNameStatic(q, TA); })
+      .catch(function () { renderNameStatic(q, TA); }); }
   function runRadius(label, slug, crow) {
     CURCROW = crow; CURSLUG = slug; CURLABEL = label;
     window.__YTPSEARCH = { label: label, slug: slug,
@@ -1136,6 +1150,33 @@ function srchSummary(res, label, town, st) {
       if (f1) f1.value = label;
     } catch (x) {}
     showSkel(true);
+    // Live D1 radius search first (Dec 7, 2026); the static
+    // shards are the fallback when the API cannot answer.
+    var apiUrl = "/api/search?mode=radius&v=" +
+      encodeURIComponent(slug) + "&lat=" +
+      encodeURIComponent(crow.lat) + "&lng=" +
+      encodeURIComponent(crow.lng) + "&cslug=" +
+      encodeURIComponent(crow.cslug || "") + "&city=" +
+      encodeURIComponent(town) + "&state=" +
+      encodeURIComponent(st);
+    fetch(apiUrl).then(function (r) {
+        if (!r.ok) throw new Error("api"); return r.json(); })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.results)) throw new Error("api");
+        var res = { results: d.results,
+          radiusUsed: d.radiusUsed,
+          widened: d.radiusUsed > 10,
+          notice: d.notice || null,
+          inTown: 0, nearby: 0, pinned: 0 };
+        d.results.forEach(function (p) {
+          if (p.inTown) res.inTown++;
+          if (p.pinned) res.pinned++; });
+        res.nearby = d.results.length - res.inTown;
+        finishRadius(res, label, slug, crow); })
+      .catch(function () { runRadiusStatic(label, slug, crow); });
+  }
+  function runRadiusStatic(label, slug, crow) {
+    var town = crow.city, st = crow.state;
     var jobs = crow.sh.map(function (f) {
       return window.YTPLoad.json("/search-shards/" + f)
         .catch(function () { return []; });
@@ -1156,8 +1197,13 @@ function srchSummary(res, label, town, st) {
             rsrc: (r.rs === "B") ? "Birdeye" : "Google",
             hours: !!r.h, claimed: !!r.cl, web: !!r.w, attrs: r.at || [] }); });
       });
-      var res = radiusSearch(D, slug, town, st,
-        { lat: crow.lat, lng: crow.lng }, label);
+      finishRadius(radiusSearch(D, slug, town, st,
+        { lat: crow.lat, lng: crow.lng }, label), label, slug,
+        crow);
+      });
+  }
+  function finishRadius(res, label, slug, crow) {
+      var town = crow.city, st = crow.state;
       var sum = srchSummary(res, label, town, st);
       hEl.textContent = sum.heading;
       document.title = sum.heading + " | YourTownPros";
@@ -1187,7 +1233,7 @@ function srchSummary(res, label, town, st) {
         listEl.innerHTML = emptyRadiusHTML(label, slug,
           crow);
         renderMap([]);
-      } });
+      }
   }
   var nm = nearMe57(normQ(qRaw));
   if (!v && !qRaw) {

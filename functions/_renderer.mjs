@@ -1759,6 +1759,20 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<p style="margin:.6em 0 0"><a href="/for-business/?trade=${tradeSlug}&amp;city=${citySlug}"><strong>Get Featured for ${esc(city)}</strong></a></p>` +
     `<p class="listed" style="margin:.6em 0 0">Run a business on this page? <a href="/claim/">Claim your free listing</a> to fix your details and hear about nearby work first.</p></div>`;
 
+  // SEO striking-distance fix 1 (Nov 14, 2026; built Dec 8, 2026):
+  // a services block on every auto repair category page, directly
+  // above the results list. The Turlock page alone carries 5 live
+  // service queries (auto mechanic, car engine repair, car mechanic,
+  // auto AC repair, auto repair shops open near me) whose service
+  // words appear nowhere on the page today. Category copy only: it
+  // names the trade's services in the town, never a service at any
+  // one shop. No new CSS classes (a plain h2 and p, the listing
+  // page's own pattern). Wording verbatim from Patch D.
+  const svcBlock = tradeSlug === "auto-repair"
+    ? `<h2>Auto repair services in ${esc(city)}</h2>` +
+      `<p>${esc(city)} mechanics handle brake repair, transmission service, auto AC repair, axle repair, engine diagnostics, oil changes and more.</p>`
+    : "";
+
   const sibBlock = sibs.length
     ? `<div class="railcard"><h2>More pros in ${esc(city)}</h2><div class="nearlinks">${sibs.slice(0, 8).map((r) => `<a href="/${r.trade_slug}/${stateSlug}/${citySlug}/">${esc(r.label)} in ${esc(city)}, ${st}</a>`).join("")}</div><p><a href="/${stateSlug}/${citySlug}/">More local pros in ${esc(city)}, ${st}</a></p></div>`
     : "";
@@ -1777,6 +1791,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<div class="filterbar toolbar59"><span class="rcount" id="ytp-rcount" data-place="${escAttr(city)}, ${st}">${n} pros in ${esc(city)}, ${st}</span><span>Sort: <button type="button" class="fbtn sortbtn active" data-sort="recommended">Recommended</button> <button type="button" class="fbtn sortbtn" data-sort="rating">Rating</button> <button type="button" class="fbtn sortbtn" data-sort="reviews">Most reviewed</button> <button type="button" class="fbtn sortbtn" data-sort="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div>` +
     `<p id="dist-note56" class="listed" hidden>Distance from ${esc(city)} center, nearest first. Listings without a map pin sort last.</p>` +
     featOpen +
+    svcBlock +
     `<div id="results-list">${cards}</div>` +
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +

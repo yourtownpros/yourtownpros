@@ -322,7 +322,7 @@ function factsParagraph(l, t, st, ap) {
     parts.push(`Listed work includes ${esc(lst)}.`);
   }
   let contact = `Call ${esc(l.phone)}`;
-  if (l.address) contact += ` or visit ${esc(l.address)}`;
+  if (l.address) contact += ` or visit ${esc(fullAddress(l))}`;
   if (l.website && l.show_website_link) contact += "; the business also has its own website, linked on this page";
   if (!isClosed(l)) parts.push(contact + ".");
   return parts.join(" ");
@@ -911,7 +911,7 @@ async function renderListing(db, path) {
     "{{PLACEHOLDER}}": escAttr(t.service_placeholder || ""),
     "{{SG_NAME}}": esc(l.name),
     "{{SG_CAT}}": esc(t.label),
-    "{{SG_ADDR}}": esc(l.address || "Address not listed"),
+    "{{SG_ADDR}}": esc(l.address ? fullAddress(l) : "Address not listed"),
     "{{SG_PHONE}}": esc(l.phone || "Phone not listed"),
     "{{CONTACT}}": contact(l, held),
     "{{CLAIMSTRIP}}": claimstrip(l, held),

@@ -1260,3 +1260,28 @@ header.hdr57 .brand{font-size:20px}
 .ytp-zoombar button{width:40px;height:40px;border:0;background:#fff;color:#12212E;font-size:22px;font-weight:700;line-height:1;cursor:pointer;padding:0}
 .ytp-zoombar button+button{border-top:1px solid #d8dee2}
 .ytp-zoombar button:hover{background:#eef3f1}
+
+/* polish2 (Dec 8 2026): wide nav panels, back-to-results, skeletons,
+   map clusters, print */
+.navpanel57.wide57{min-width:600px;column-count:2;column-gap:30px}
+.navpanel57.wide57 a{break-inside:avoid}
+@media (max-width:700px){.navpanel57.wide57{min-width:320px;column-count:1}}
+.backres{display:inline-block;margin:0 0 10px;padding:7px 14px;background:#eef6f2;border:1px solid #0e7a5f;border-radius:999px;color:#0e7a5f;font-size:14px;font-weight:600;text-decoration:none}
+.backres:hover{background:#0e7a5f;color:#fff}
+.skel57{background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:18px 20px;margin:14px 0}
+.skl57{height:14px;border-radius:6px;background:linear-gradient(90deg,#eee9dc 25%,#f7f3e8 50%,#eee9dc 75%);background-size:200% 100%;animation:sksh57 1.2s infinite}
+.skl57.a{width:55%;height:18px;margin-bottom:10px}
+.skl57.b{width:85%;margin-bottom:8px}
+.skl57.c{width:40%}
+@keyframes sksh57{to{background-position:-200% 0}}
+.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(14,122,95,.25)}
+.marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background:#0e7a5f;color:#fff;font-weight:700}
+.card{transition:box-shadow .15s ease}
+.card:hover{box-shadow:0 4px 18px rgba(20,40,30,.10)}
+a:focus-visible,button:focus-visible{outline:2px solid #0e7a5f;outline-offset:2px}
+@media print{
+  header,footer,nav,.catnav,.mapwrap,.leaflet-container,.backres,.noprint{display:none!important}
+  body{background:#fff;color:#000}
+  main.wrap{max-width:100%;padding:0}
+  a{color:#000;text-decoration:none}
+}

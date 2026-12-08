@@ -151,6 +151,7 @@ const VERTICALS = new Set([
   "thai-restaurants",
   "towing",
   "tree-service",
+  "vending-and-coin-operated",
   "veterinary",
   "vietnamese-restaurants",
   "website-design",

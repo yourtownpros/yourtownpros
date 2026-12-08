@@ -1105,17 +1105,36 @@ function srchSummary(res, label, town, st) {
     hEl.textContent = "Businesses matching “" + q +
       "”";
     document.title = "Search | YourTownPros";
-    subEl.textContent = "Tap a business to open its page. " +
-      "Looking for a trade instead? Type the trade and a " +
-      "town in the search above.";
+    subEl.textContent = ms.length + (ms.length === 1 ?
+      " business matches your search. " :
+      " businesses match your search. ") +
+      "Tap a business to open its page.";
     hideMap();
     listEl.innerHTML = ms.map(function (e) {
+      var rate = "";
+      if (e.r != null) {
+        var rt = parseFloat(e.r), nv = parseInt(e.v, 10) || 0;
+        rate = '<div class="rrow57"><span class="rstars57">' +
+          starsHTML(rt) + '</span><span class="rmeta57"><strong>' +
+          rt.toFixed(1) + "</strong> (" + nv +
+          (nv === 1 ? " review" : " reviews") +
+          ') <span class="gsrc">' + esc(e.rs || "Google") +
+          " rating</span></span></div>";
+      } else if (e.v) {
+        rate = '<div class="rrow57"><span class="rmeta57">' +
+          e.v + (e.v === 1 ? " review" : " reviews") +
+          "</span></div>";
+      }
+      var phone = e.ph ? '<div class="meta">' +
+        esc(fmtPhone62(e.ph)) + "</div>" : "";
       return '<article class="result-card"><div ' +
         'class="pbody"><h3><a href="' + e.u + '">' +
-        esc(e.n) + '</a></h3><p class="rmeta57">' +
+        esc(e.n) + '</a></h3>' + rate +
+        '<p class="rmeta57">' +
         esc(e.t) + " · " + esc(e.c) + ", " + e.s +
-        "</p></div></article>"; }).join(""); }
-  function renderNameStatic(q, TA) {
+        "</p>" + phone + "</div></article>"; }).join(""); }
+  
+function renderNameStatic(q, TA) {
     var qn = normQ(q), ms = [];
     if (TA && TA.names && qn) ms = TA.names.filter(
       function (e) {

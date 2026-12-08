@@ -937,7 +937,7 @@ async function searchNameRows(db, q) {
   const like = "%" + likeEscape(q) + "%";
   const pre = likeEscape(q) + "%";
   const res = await db.prepare(
-    "SELECT l.path, l.name, l.city, l.state, l.review_count, t.label AS tlabel " +
+    "SELECT l.path, l.name, l.city, l.state, l.phone, l.rating, l.review_count, l.rating_source, t.label AS tlabel " +
     "FROM listings l JOIN trades t ON t.trade_slug = l.trade_slug " +
     "WHERE l.name LIKE ? ESCAPE '\\' AND COALESCE(l.dnc, 0) = 0 " +
     "AND COALESCE(l.publish_state, '') != 'hold' " +
@@ -947,7 +947,12 @@ async function searchNameRows(db, q) {
   const holds = await leadHold(db);
   return (res.results || [])
     .filter((r) => !holds.has(r.path))
-    .map((r) => ({ n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state }));
+    .map((r) => {
+      const supp = srcSuppressed(r);
+      return { n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state,
+        ph: r.phone || "", r: supp ? null : r.rating,
+        v: supp ? null : r.review_count, rs: supp ? null : (r.rating_source || "Google") };
+    });
 }
 
 async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {

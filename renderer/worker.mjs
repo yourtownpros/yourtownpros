@@ -2442,7 +2442,29 @@ async function renderTradeHub(db, tradeSlug) {
     const res = await db.prepare(`SELECT ${HUB_COLS} FROM listings WHERE trade_slug = ?`).bind(tradeSlug).all();
     const holdSet = await leadHold(db);
     rows = (res.results || []).filter((x) => !holdSet.has(x.path) && gateState(x) !== "hold");
-    if (!rows.length) return null;
+    if (!rows.length) {
+      // Empty hub (Dec 8 2026): a registered trade with no listings
+      // at all yet (a brand-new category) renders an honest empty
+      // hub under noindex instead of 404ing. It fills in on its own
+      // as listings arrive and clear the fact bar.
+      const labE = t.label;
+      const urlE = `https://yourtownpros.com/${tradeSlug}/`;
+      const headE = hubHead({ title: `${labE} | YourTownPros`, desc: "A new category on YourTownPros. Operators join by claiming their listing, and verified operators can receive placement leads through YourTownVending.", url: urlE, ogImage: t.og_image, faqs: [], noindex: true, crumbs: [
+        { name: "Home", item: "https://yourtownpros.com/" },
+        { name: labE, item: urlE },
+      ] });
+      const mainE =
+        `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(labE)}</nav>` +
+        `<h1>${esc(labE)}</h1>` +
+        `<p class="sub">No operators are listed in this category yet. It is new, and listings are being added.</p>` +
+        `<p>These operators place and service machines in other businesses: snack and drink machines, claw and crane machines, gumball and capsule machines, arcade games, massage chairs, photo booths, and ice and water stations.</p>` +
+        `<div class="grid">` +
+        `<div class="card"><h3><a class="cardlink" href="/claim/">Claim your business</a></h3><div class="meta">Operators join this category by claiming their listing, free.</div></div>` +
+        `<div class="card"><h3><a class="cardlink" href="/vendor/">Join YourTownVending</a></h3><div class="meta">Verified operators receive placement leads routed to them by YourTownPros.</div></div>` +
+        `<div class="card"><h3><a class="cardlink" href="/vending/">Have a spot for a machine?</a></h3><div class="meta">Claimed businesses can apply for a machine through the YourTownVending program.</div></div>` +
+        `</div></main>`;
+      return withAgeGate(hubShell(headE, mainE), tradeSlug);
+    }
     thinHub = true;
   }
   const statesRes = await db.prepare("SELECT * FROM states").all();

@@ -1162,6 +1162,38 @@ async function buildTypeahead(db) {
   return { v: "d1-" + version, cats: cats, towns: towns, names: names, shared: TA_SHARED, nk: TA_NK };
 }
 
+async function buildCounts(db) {
+  const holds = await leadHold(db);
+  const rows = await sitemapQueryPaged(db,
+    "SELECT path, trade_slug, state_slug, publish_state, verified_fact_count FROM listings", 10000);
+  const trades = {}, states = {};
+  let total = 0;
+  for (const r of rows) {
+    if (gateState(r) !== "index" || holds.has(r.path)) continue;
+    total++;
+    if (r.trade_slug) trades[r.trade_slug] = (trades[r.trade_slug] || 0) + 1;
+    if (r.state_slug) states[r.state_slug] = (states[r.state_slug] || 0) + 1;
+  }
+  return { v: "d1-" + (await datasetVersion(db)), total: total,
+    trades: trades, states: states,
+    ntrades: Object.keys(trades).length, nstates: Object.keys(states).length };
+}
+
+async function handleCountsApi(request, env, ctx, url) {
+  const cache = defaultCache();
+  let key = null;
+  if (cache) {
+    key = new Request(url.origin + url.pathname +
+      "?__ytpv=" + encodeURIComponent(await datasetVersion(env.DB)), { method: "GET" });
+    const hit = await cacheMatch(cache, key);
+    if (hit) return hit;
+  }
+  const payload = await buildCounts(env.DB);
+  const res = searchJsonResponse(payload, 200);
+  if (cache && key) await cachePut(cache, key, res.clone(), ctx);
+  return res;
+}
+
 async function handleTypeaheadApi(request, env, ctx, url) {
   const cache = defaultCache();
   let key = null;
@@ -2826,6 +2858,11 @@ export default {
       if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
       try { return await handleTypeaheadApi(request, env, ctx, url); }
       catch { return searchJsonResponse({ error: "typeahead_unavailable" }, 500); }
+    }
+    if (url.pathname === "/api/counts" || url.pathname === "/api/counts/") {
+      if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
+      try { return await handleCountsApi(request, env, ctx, url); }
+      catch { return searchJsonResponse({ error: "counts_unavailable" }, 500); }
     }
     // Live sitemaps from D1 (Dec 8, 2026): /sitemap*.xml is generated
     // from D1 by handleSitemap. A fault or an unknown sitemap name

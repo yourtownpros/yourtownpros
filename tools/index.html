@@ -182,7 +182,7 @@
     <div class="brandbar">
       <div class="wrap">
         <a class="brand" href="https://yourtownpros.com/">YourTown<span>Pros</span></a>
-        <p><strong>Colorado-first local directory</strong> · 19,634 listings · 4,734 in Colorado · 41 trades</p>
+        <p><strong>Colorado-first local directory</strong> · <span data-count-total>21,600</span> listings · <span data-count-state="colorado">6,703</span> in Colorado</p>
       </div>
     </div>
 
@@ -264,10 +264,39 @@
       </section>
 
       <footer>
-        <p><strong>YourTownPros free tools</strong> from <a href="https://yourtownpros.com/">YourTownPros</a>, a Colorado-first local directory with 19,634 listings across 41 trades. License records in the checker were recorded from the Professional and Occupational Licenses dataset published by the Colorado Department of Regulatory Agencies (DORA) through the Colorado Information Marketplace at data.colorado.gov. Rebate terms are from Xcel Energy's own Water Heaters page.</p>
+        <p><strong>YourTownPros free tools</strong> from <a href="https://yourtownpros.com/">YourTownPros</a>, a Colorado-first local directory with <span data-count-total>21,600</span> listings. License records in the checker were recorded from the Professional and Occupational Licenses dataset published by the Colorado Department of Regulatory Agencies (DORA) through the Colorado Information Marketplace at data.colorado.gov. Rebate terms are from Xcel Energy's own Water Heaters page.</p>
         <p>Next step: <a href="https://yourtownpros.com/tools/colorado-license-check/">License checker</a> · <a href="https://yourtownpros.com/tools/xcel-water-heater-rebate/">Rebate calculator</a> · <a href="https://yourtownpros.com/guides/water-heater-replacement-cost-denver/">Denver water heater cost guide</a> · <a href="https://yourtownpros.com/claim/?source=tools-hub">claim your free listing</a> · <a href="https://yourtownpros.com/tools/denver-permit-fee-estimator/">Permit fee estimator</a> · <a href="https://yourtownpros.com/tools/denver-permit-checker/">Permit checker</a> · <a href="https://yourtownpros.com/tools/xcel-heating-rebate/">Xcel heating rebate checker</a> · <a href="https://yourtownpros.com/tools/open-now-denver/">Open now finder</a></p>
       </footer>
     </main>
     <script data-goatcounter="https://yourtownpros.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-  </body>
+  
+<script>
+/* Live counts (Dec 8, 2026): fill printed directory counts from
+   /api/counts (D1, same visibility rule as the hubs and sitemaps) so
+   static pages cannot drift from the rendered ones. The printed
+   numbers remain as the no-JS fallback. */
+fetch("/api/counts").then(function(r){return r.json()}).then(function(d){
+  if(!d||!d.trades||!d.states)return;
+  var fmt=function(n){return Number(n).toLocaleString("en-US")};
+  document.querySelectorAll("a.photocard").forEach(function(a){
+    var slug=(a.getAttribute("href")||"").replace(/\//g,""),n=d.trades[slug];
+    if(n==null)return;
+    var s=a.querySelector(".pl span");
+    if(s)s.textContent=fmt(n)+" businesses listed";
+  });
+  document.querySelectorAll(".card a.cardlink").forEach(function(a){
+    var m=(a.getAttribute("href")||"").match(/^\/([a-z-]+)\/$/);
+    if(!m)return;
+    var n=d.states[m[1]]; if(n==null)return;
+    var card=a.closest(".card"),meta=card?card.querySelector(".meta"):null;
+    if(meta)meta.textContent=fmt(n)+" businesses listed";
+  });
+  document.querySelectorAll("[data-count-total]").forEach(function(e){e.textContent=fmt(d.total)});
+  document.querySelectorAll("[data-count-state]").forEach(function(e){
+    var n=d.states[e.getAttribute("data-count-state")];
+    if(n!=null)e.textContent=fmt(n);
+  });
+}).catch(function(){});
+</script>
+</body>
 </html>

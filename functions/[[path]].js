@@ -196,6 +196,17 @@ export async function onRequest(context) {
   // the header search. Same fail shape as /api/search: on a core fault
   // the JSON error is returned as-is and the header script falls back
   // to the static file.
+  if (segments.length === 2 && segments[0] === "api" && segments[1] === "counts") {
+    try {
+      return await renderer.fetch(request, env, context);
+    } catch (err) {
+      return new Response(JSON.stringify({ error: "counts_unavailable" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    }
+  }
+
   if (segments.length === 2 && segments[0] === "api" && segments[1] === "typeahead") {
     try {
       return await renderer.fetch(request, env, context);

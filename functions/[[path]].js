@@ -207,6 +207,29 @@ export async function onRequest(context) {
     }
   }
 
+  // Footer-link redirects (Dec 7, 2026 QA): these three paths match
+  // no render shape, so without this the adapter drops them to static
+  // assets and they 404. Hand them to the render core, whose redirects
+  // table sends them on (301); if the core does not redirect, fall
+  // through to the static page as before.
+  const joinedPath = segments.join("/");
+  const isRedirectOnlyPath =
+    isGet &&
+    (joinedPath === "cleaners-laundry" ||
+      joinedPath === "how-it-works" ||
+      joinedPath === "business/dashboard");
+  if (isRedirectOnlyPath) {
+    try {
+      const rendered = await renderer.fetch(request, env, context);
+      if (rendered.status >= 300 && rendered.status < 400) {
+        return rendered;
+      }
+    } catch (err) {
+      // Fall through to the static page.
+    }
+    return env.ASSETS.fetch(request);
+  }
+
   const isCategoryShape =
     isGet && segments.length === 3 && VERTICALS.has(segments[0]);
   const isSubcategoryShape =

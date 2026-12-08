@@ -289,6 +289,7 @@ img.hslide{object-fit:cover;width:100%;height:100%}
 .hpf label{margin:0}
 
 .ftoggle{display:none}
+html,body{overflow-x:clip}
 @media (max-width:1199px){
 html,body{overflow-x:clip}
 img,iframe{max-width:100%}
@@ -836,10 +837,11 @@ body.has-short72 .maptoggle53{bottom:calc(196px + env(safe-area-inset-bottom))}
 .recent73{max-width:1100px;margin:18px auto 4px;padding:0 16px}
 .cat-main .recent73{margin:4px 0 14px;padding:0}
 .recent-h73{font-size:17px;margin:0 0 8px}
-.recent-row73{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
-.recent-card73{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;max-width:240px;background:var(--card,#fff);border:1px solid var(--line,#d8dee4);border-radius:10px;padding:9px 12px;text-decoration:none;color:var(--ink)}
+.recent-row73{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.recent-row73::-webkit-scrollbar{display:none}
+.recent-card73{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;max-width:240px;scroll-snap-align:start;background:var(--card,#fff);border:1px solid var(--line,#d8dee4);border-radius:10px;padding:9px 12px;text-decoration:none;color:var(--ink)}
 .recent-name73{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.recent-meta73{font-size:12.5px;color:var(--muted,#5a6672);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-meta73{font-size:12.5px;color:var(--muted,#5a6672);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 /* v5.39 item 74: copy your free review link. The control is inserted by assets/ytp.js only on claimed profiles, directly above the reviews section. The fallback field stays hidden unless the clipboard copy fails, so the owner can copy the link manually. */
 .revlink74{max-width:1100px;margin:18px auto 0;padding:0 16px}

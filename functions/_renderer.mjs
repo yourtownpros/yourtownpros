@@ -376,6 +376,21 @@ function verifiedFactCount(l) {
 }
 function art(w) { return /^[aeiou]/i.test(String(w || "")) ? "an" : "a"; }
 
+// QA Pass 2 B5 / F10: pseudo-towns whose "city" is an address fragment
+// or a service-area note scraped into the city field ("Canon View Rd.
+// Unit A Boulder", "F Street Salida", "Bayfield / Ignacio", "All Areas
+// (Map ..."). They are display-filtered from town lists; the listings
+// under them keep their pages. Known casualty: Lake St. Louis, MO.
+function junkTownName(name) {
+  const s = String(name || "");
+  if (/\d/.test(s)) return true;
+  if (/[(),]/.test(s)) return true;
+  if (s.includes(" / ")) return true;
+  if (/\b(all areas|within \d+ miles|map near|map east|map west|map sw|map nw)\b/i.test(s)) return true;
+  if (/\S\s+(Rd|St|Ave|Blvd|Ln|Dr|Ct|Hwy|Street|Road|Avenue|Boulevard|Lane|Drive|Court)\.?\s+\S/i.test(s)) return true;
+  return false;
+}
+
 function gateState(l) {
   if (l.publish_state === undefined || l.publish_state === null) return "index";
   if (l.publish_state === "hold") return "hold";
@@ -1173,7 +1188,8 @@ async function buildTypeahead(db) {
     delete a.sample;
     towns.push(a);
   }
-  towns.sort((a, b) => (b.ct - a.ct) || String(a.n).localeCompare(String(b.n)));
+  const townsClean = towns.filter((a) => !junkTownName(a.n));
+  townsClean.sort((a, b) => (b.ct - a.ct) || String(a.n).localeCompare(String(b.n)));
   const names = [];
   for (const r of rows) {
     const ec = effCoords(r);
@@ -1185,7 +1201,7 @@ async function buildTypeahead(db) {
     ]);
   }
   names.sort((a, b) => (b[8] - a[8]) || (b[5] - a[5]) || String(a[0]).localeCompare(String(b[0])));
-  return { v: "d1-" + version, cats: cats, towns: towns, names: names, shared: TA_SHARED, nk: TA_NK };
+  return { v: "d1-" + version, cats: cats, towns: townsClean, names: names, shared: TA_SHARED, nk: TA_NK };
 }
 
 async function buildCounts(db) {
@@ -2516,6 +2532,7 @@ async function renderStateHub(db, stateSlug) {
     .map(([slug, cnt]) => ({ slug, name: (townBy[slug] || {}).city || rows.find((r) => r.city_slug === slug).city, n: cnt,
       lat: townBy[slug] && typeof townBy[slug].lat === "number" ? townBy[slug].lat : null,
       lng: townBy[slug] && typeof townBy[slug].lng === "number" ? townBy[slug].lng : null }))
+    .filter((c) => !junkTownName(c.name))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const tradeList = [...perTrade.entries()]
     .map(([slug, e]) => ({ slug, label: (tradeBy[slug] || {}).label || slug, n: e.n, cities: e.cities.size }))

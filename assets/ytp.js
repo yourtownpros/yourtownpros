@@ -1440,3 +1440,22 @@ document.addEventListener("submit",onSubmit115,true);
 ready115(bind115);
 })();
 /* item115:end */
+
+/* polish2 (Dec 8 2026): back-to-results memory. List and hub pages
+   remember themselves; a listing page's .backres link points back. */
+(function () {
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+    if (!a) return;
+    if (document.querySelector('.bizhero57')) return;
+    try { sessionStorage.setItem('ytp_lastlist', location.pathname + location.search); } catch (_) {}
+  }, true);
+  function arm() {
+    var b = document.querySelector('.backres');
+    if (!b) return;
+    var u = null;
+    try { u = sessionStorage.getItem('ytp_lastlist'); } catch (_) {}
+    if (u && u !== location.pathname + location.search) { b.setAttribute('href', u); b.hidden = false; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+})();

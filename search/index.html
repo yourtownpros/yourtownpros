@@ -37,9 +37,9 @@ html.ytp-modal-lock{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>
 
 window.YTPLoad = (function () {
-  var BUILD = "v536-20261120-item71";
+  var BUILD = "v537-20261207-ta-live";
   var cache = {}, pending = {};
-  var SESS = { "/typeahead.json": "ytp-ta-",
+  var SESS = { "/api/typeahead": "ytp-ta-", "/typeahead.json": "ytp-ta-",
     "/cities-index.json": "ytp-ci-",
     "/category-index.json": "ytp-cat-" };
   var SHARD_CAP = 2500000;
@@ -1279,7 +1279,7 @@ function srchSummary(res, label, town, st) {
           (sp[1] || "").trim()); } }
     if (crow && (typeof crow.lat !== "number" ||
         !crow.sh || !crow.sh.length)) crow = null;
-    window.YTPLoad.cb("/typeahead.json", function (TA) {
+    var taFin = function (TA) {
       if (TA && TA.names && TA.names.length && Array.isArray(TA.names[0])) TA.names = TA.names.map(function (a) { return { n: a[0], u: a[1], t: a[2], c: a[3], s: a[4], v: a[5], la: a[6], lo: a[7], cl: (a[8] & 1) ? 1 : 0, f: (a[8] & 2) ? 1 : 0 }; });
       TA65 = TA;
       var label = null, slug = v || null, i;
@@ -1328,6 +1328,10 @@ function srchSummary(res, label, town, st) {
       subEl.textContent = "Choose a category and a town " +
         "in the search above to see pros near you.";
       hideMap();
+    };
+    window.YTPLoad.cb("/api/typeahead", function (TA) {
+      if (TA) { taFin(TA); }
+      else { window.YTPLoad.cb("/typeahead.json", taFin); }
     });
   });
   });

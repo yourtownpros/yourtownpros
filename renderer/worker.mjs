@@ -462,7 +462,6 @@ function h1block(l, t) {
   let s = `<h1>${esc(l.name)}</h1><span class="pill">${esc(t.label)}</span><span class="pill">${esc(l.city)}, ${l.state}</span>`;
   if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} · ${Number(l.review_count).toLocaleString("en-US")} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
   else if (!birdeyeRow && l.rating != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} <span class="gsrc">${src}</span></p>`;
-  else if (!birdeyeRow && l.review_count != null) s += `<p class="stars">${Number(l.review_count).toLocaleString("en-US")} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
   // Item 52: badges render only from fields this listing's own
   // record holds (attrs_json; a since year when the row carries
   // one). Claimed renders at runtime through the claim script,
@@ -772,7 +771,6 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
     const xBirdeye = srcSuppressed(x);
     if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} <span class="gsrc">${xsrc}</span></div>`;
-    else if (!xBirdeye && x.review_count != null) c += `<div class="stars">${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     c += `<div class="listed">Listed in ${esc(x.city)}</div>`;
     if (x.address) c += `<div class="meta">${esc(x.address)}</div>`;
     else c += `<div class="meta">${esc(x.city)}, ${x.state}</div>`;
@@ -1568,8 +1566,6 @@ function catCard(x, n, town, t) {
   if (Array.isArray(attrs) && attrs.includes("Permanently closed")) c += `<div class="badges52"><span class="badg52 closed52">Permanently Closed</span></div>`;
   if (show) {
     c += `<div class="rrow57"><span class="rstars57">${svgStars(x.rating)}</span><span class="rmeta57"><strong>${Number(x.rating).toFixed(1)}</strong> (${x.review_count || 0} ${revWord(x.review_count || 0)}) <span class="gsrc">${esc(x.rating_source || "Google")} rating</span></span></div>`;
-  } else if (x.review_count) {
-    c += `<div class="rrow57"><span class="rmeta57">${x.review_count} ${revWord(x.review_count)}</span></div>`;
   }
   c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
   const storefront = CARD_ADDRESS_TRADES.has(x.trade_slug) || CARD_ADDRESS_TRADES.has(t.trade_slug);

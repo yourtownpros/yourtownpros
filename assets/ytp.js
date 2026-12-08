@@ -370,7 +370,13 @@ function bizItem(e){return{go:e.u,vslug:e.vs,name:e.n,html:"<strong>"+esc(e.n)+"
 categories, then service keywords; out-of-area
 businesses only when no local business matches. */
 var np=nameParts(q);
-var items=np.local.map(bizItem).concat(cats.map(catItem)).concat(keys.map(catItem));
+var items=np.local.map(bizItem);
+/* QA fix (Dec 7, 2026): with 8 or more business matches the
+category rows were sliced off the dropdown entirely, so the
+category path was unreachable. The first category match now
+leads, businesses follow, then the remaining categories. */
+if(cats.length)items=[catItem(cats[0])].concat(items,cats.slice(1).map(catItem),keys.map(catItem));
+else items=items.concat(keys.map(catItem));
 if(!np.local.length)items=items.concat(np.remote.map(bizItem));
 show(s1,items.slice(0,8),function(it){pickB=it.cat?null:it.go;pickV=it.vslug||null;pickCat=!!it.cat;f1.value=it.cat?(it.label||""):(it.name||"");hideSug(s1,f1);ensure(go)})}
 /* Gemini Ship 2 (Nov 24, 2026): the empty-focus

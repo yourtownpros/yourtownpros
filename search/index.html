@@ -6,6 +6,7 @@
 .smap-load{position:absolute;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:linear-gradient(100deg,#eceee7 40%,#f7f8f3 50%,#eceee7 60%);background-size:200% 100%;animation:smapsk 1.2s linear infinite;color:#5a6672;font-size:14px;font-weight:600}
 .smap-load[hidden]{display:none}
 @keyframes smapsk{from{background-position:180% 0}to{background-position:-20% 0}}
+.stownh{margin:18px 0 6px;font-size:17px}
 .sempty{background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:14px 0}
 .skelcard{background:#fff;border:1px solid #e4e0d5;border-radius:12px;padding:16px 20px;margin:14px 0}.skline{height:12px;border-radius:6px;background:#e9e5da;margin:10px 0;animation:skpulse 1.2s ease-in-out infinite}.skline.w60{width:60%}.skline.w40{width:40%}.skline.w80{width:80%}@keyframes skpulse{0%,100%{opacity:.55}50%{opacity:1}}
 .sempty p{margin:6px 0}
@@ -33,7 +34,7 @@ html.ytp-modal-lock{overflow:hidden}
 <label for="m-when">When do you need it?</label><input id="m-when" type="text" name="when" placeholder="Example: this week, weekday mornings">
 <label for="m-zip">ZIP code</label><input id="m-zip" type="text" name="zip" inputmode="numeric" maxlength="10" autocomplete="postal-code">
 <div class="fine">Free for customers, and no obligation. We do not sell your number.</div>
-<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside><div class="cat-main"><div class="filterbar" id="ytp-sbar" hidden><span class="rcount" id="ytp-scount"></span> <button type="button" class="fbtn areachip78" id="ytp-areachip78" hidden>Map area only · Clear</button><span>Sort: <button type="button" class="fbtn sf-sort active" data-s="rec">Recommended</button> <button type="button" class="fbtn sf-sort" data-s="rating">Rating</button> <button type="button" class="fbtn sf-sort" data-s="reviews">Most reviewed</button> <button type="button" class="fbtn sf-sort" data-s="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a></div><div id="results-list"></div><details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details><p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves [Town] area"; it gets no map pin. Every listing keeps its town and category pages.</p></div><aside class="cat-map" aria-label="Map" id="ytp-smap-wrap"><div class="mappanel"><div id="ytp-smap" class="ytp-map"></div><button type="button" id="ytp-area78" class="area78btn" hidden>Search this area</button><div id="ytp-smap-load" class="smap-load" hidden>Loading map</div></div></aside></div>
+<button type="submit">Send request</button><div class="fine">Your request goes to YourTownPros and we connect you with a local pro.</div><p class="fine mmsg" role="status"></p></form></div></aside><div class="cat-main"><div class="filterbar" id="ytp-sbar" hidden><span class="rcount" id="ytp-scount"></span> <button type="button" class="fbtn areachip78" id="ytp-areachip78" hidden>Map area only · Clear</button><span>Sort: <button type="button" class="fbtn sf-sort active" data-s="rec">Recommended</button> <button type="button" class="fbtn sf-sort" data-s="rating">Rating</button> <button type="button" class="fbtn sf-sort" data-s="reviews">Most reviewed</button> <button type="button" class="fbtn sf-sort" data-s="distance">Distance</button></span> <a class="mlink" href="#match">Request a pro</a> <a class="mlink" href="/search/?mode=name">Search by business name</a></div><div id="results-list"></div><details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details><p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves [Town] area"; it gets no map pin. Every listing keeps its town and category pages.</p></div><aside class="cat-map" aria-label="Map" id="ytp-smap-wrap"><div class="mappanel"><div id="ytp-smap" class="ytp-map"></div><button type="button" id="ytp-area78" class="area78btn" hidden>Search this area</button><div id="ytp-smap-load" class="smap-load" hidden>Loading map</div></div></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>
 
 window.YTPLoad = (function () {
@@ -266,6 +267,7 @@ function srchSummary(res, label, town, st) {
       qRaw = (P.get("q") || "").trim(),
       townQ = (P.get("city") || "").trim(),
       stQ = (P.get("state") || "").trim();
+  var modeName = P.get("mode") === "name";
   var hEl = document.getElementById("ytp-srch-h"),
       subEl = document.getElementById("ytp-srch-sub"),
       noteEl = document.getElementById("ytp-srch-note"),
@@ -1049,12 +1051,33 @@ function srchSummary(res, label, town, st) {
     try { var f1 = document.getElementById("ytp-q57");
       if (f1) f1.value = label; } catch (x) {}
     hideMap();
-    listEl.innerHTML = '<div class="stownlist">' +
-      items.map(function (e) {
-        return '<a href="/search/?v=' + slug + "&city=" +
-          encodeURIComponent(e.city) + "&state=" + e.state +
-          '">' + esc(e.city) + ", " + e.state + "</a>"; })
-        .join("") + '</div><p class="listed">Or see the ' +
+    var linkFor = function (e) {
+      return '<a href="/search/?v=' + slug + "&city=" +
+        encodeURIComponent(e.city) + "&state=" + e.state +
+        '">' + esc(e.city) + ", " + e.state + "</a>"; };
+    var pickerHtml;
+    if (stF65) {
+      pickerHtml = '<div class="stownlist">' +
+        items.map(linkFor).join("") + "</div>";
+    } else {
+      /* QA fix (Dec 7, 2026): the national picker was one
+      flat list of ~250 links. Group by state instead. */
+      var groups = {}, order = [];
+      items.forEach(function (e) {
+        if (!groups[e.state]) { groups[e.state] = [];
+          order.push(e.state); }
+        groups[e.state].push(e); });
+      order.sort();
+      pickerHtml = order.map(function (abbr) {
+        var so = stateOf65(abbr);
+        return '<h3 class="stownh">' +
+          esc(so ? so.name : abbr) +
+          '</h3><div class="stownlist">' +
+          groups[abbr].map(linkFor).join("") + "</div>"; })
+        .join("");
+    }
+    listEl.innerHTML = pickerHtml +
+      '<p class="listed">Or see the ' +
       '<a href="/' + slug + '/">' + esc(label) +
       " directory by state</a>.</p>"; }
   function emptyQueryState(q, TA) {
@@ -1120,10 +1143,6 @@ function srchSummary(res, label, town, st) {
           (nv === 1 ? " review" : " reviews") +
           ') <span class="gsrc">' + esc(e.rs || "Google") +
           " rating</span></span></div>";
-      } else if (e.v) {
-        rate = '<div class="rrow57"><span class="rmeta57">' +
-          e.v + (e.v === 1 ? " review" : " reviews") +
-          "</span></div>";
       }
       var phone = e.ph ? '<div class="meta">' +
         esc(fmtPhone62(e.ph)) + "</div>" : "";
@@ -1261,6 +1280,18 @@ function renderNameStatic(q, TA) {
   }
   var nm = nearMe57(normQ(qRaw));
   if (!v && !qRaw) {
+    if (modeName) {
+      setSolo(true);
+      subEl.textContent = "Type the business name in the " +
+        "search box above and press Search.";
+      hideMap();
+      listEl.innerHTML = '<div class="sempty"><p>Looking ' +
+        'for one specific business? Type its name above. ' +
+        'To browse pros by trade and town instead, pick a ' +
+        'category from the menu or start from the ' +
+        '<a href="/">home page</a>.</p></div>';
+      return;
+    }
     /* v5.32 item 65: a bare state name in the location box
     routes to the state hub. */
     var stEarly65 = stateOf65(townQ);
@@ -1314,7 +1345,7 @@ function renderNameStatic(q, TA) {
       if (!label && slug) { label = slug.replace(/-/g, " ")
         .replace(/\b\w/g, function (c) {
           return c.toUpperCase(); }); }
-      if (!v && nm.q) {
+      if (!v && nm.q && !modeName) {
         var cms = catResolveList(TA, nm.q);
         if (cms.length) { slug = cms[0].slug;
           label = cms[0].label; } }

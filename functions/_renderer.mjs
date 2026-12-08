@@ -1,3 +1,22 @@
+// GENERATED FILE - DO NOT EDIT.
+//
+// Copy of the renderer bundle: renderer/worker.mjs in this repo at
+// the v5.69 renderer state (v5.30 item 63 base plus the v5.69
+// topic_html slot for D1-rendered fleet topic blocks; asset query
+// 20261129u01; bundle
+// base: the v5.29 item 62 renderer commit plus the item 63 change:
+// the listing footer gains a Contact link in the About column and
+// How we source data plus Ratings sources links in the Legal column;
+// base bundle: v5.24 item 57, v5.23 item 75, v5.21 item 54,
+// matchfix, indexable flag). Regenerate whenever the Worker bundle
+// changes: copy renderer/worker.mjs over this file and re-apply
+// this header. The adapter in functions/[[path]].js imports this
+// module's default export and calls its fetch handler with the
+// same env.DB binding.
+// 2026-11-24 legal pages ship: the footer Legal column gains
+// Copyright Policy and Accessibility links (bundle otherwise
+// unchanged from the state described above).
+
 // YourTownPros listing renderer, single-file bundle for the Cloudflare
 // dashboard editor. Built mechanically from renderer/worker.mjs,
 // renderer/render.mjs and renderer/template.mjs (branch renderer-preview)

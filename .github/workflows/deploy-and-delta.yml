@@ -478,9 +478,20 @@ jobs:
 
           # Read the ledger once. wrangler --json prints a JSON array whose
           # first element carries the result rows.
-          applied="$(wrangler d1 execute "$D1_DATABASE" --remote --json \
-            --command "SELECT filename FROM _applied_deltas ORDER BY filename" \
-            | jq -r '.[0].results[]?.filename' | sort || true)"
+          # Read the ledger up to 3 times and keep the longest list. A D1
+          # read can return a truncated result set; a short list makes
+          # already-applied files look new, which regresses
+          # dataset_version when an old version-bump file re-applies and
+          # then kills the run on the ledger INSERT below. Longest wins.
+          applied=""
+          for _try in 1 2 3; do
+            _read="$(wrangler d1 execute "$D1_DATABASE" --remote --json \
+              --command "SELECT filename FROM _applied_deltas ORDER BY filename" \
+              | jq -r '.[0].results[]?.filename' | sort || true)"
+            if [ "$(printf '%s\n' "$_read" | grep -c . || true)" -gt "$(printf '%s\n' "$applied" | grep -c . || true)" ]; then
+              applied="$_read"
+            fi
+          done
 
           is_applied() {
             printf '%s\n' "$applied" | grep -Fxq "$1"
@@ -517,7 +528,7 @@ jobs:
               fi
               printf '%s\tAPPLIED\t%s\t%s\t%s\n' "$rel" "$stmts" "$changed" "$written" >> "$REPORT_DIR/files.tsv"
               wrangler d1 execute "$D1_DATABASE" --remote --command \
-                "INSERT INTO _applied_deltas (filename) VALUES ('$rel')"
+                "INSERT OR IGNORE INTO _applied_deltas (filename) VALUES ('$rel')"
               applied="$(printf '%s\n%s\n' "$applied" "$rel" | sort)"
               echo "APPLIED AND RECORDED: $rel (statements: $stmts, rows changed: $changed, rows written: $written)"
             else

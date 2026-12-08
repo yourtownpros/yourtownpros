@@ -207,6 +207,25 @@ export async function onRequest(context) {
     }
   }
 
+  // Live sitemaps from D1 (Dec 8, 2026): /sitemap*.xml is served by the
+  // render core from D1, replacing the Dec 2 static files. Same fail-open
+  // shape as the category paths below: a core fault or a non-200 falls
+  // through to the static file, so a fault degrades freshness, never
+  // the sitemap itself.
+  const isSitemapPath =
+    isGet &&
+    segments.length === 1 &&
+    /^sitemap(-[a-z0-9]+(-[a-z0-9]+)*)?\.xml$/.test(segments[0]);
+  if (isSitemapPath) {
+    try {
+      const sitemap = await renderer.fetch(request, env, context);
+      if (sitemap.status === 200) return sitemap;
+    } catch (err) {
+      // Fall through to the static file.
+    }
+    return env.ASSETS.fetch(request);
+  }
+
   // Footer-link redirects (Dec 7, 2026 QA): these three paths match
   // no render shape, so without this the adapter drops them to static
   // assets and they 404. Hand them to the render core, whose redirects

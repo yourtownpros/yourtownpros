@@ -118,7 +118,12 @@ is local. */
 var locB=hc?biz.filter(function(e){return e.state===hc.state}):biz;
 var remB=hc?biz.filter(function(e){return e.state!==hc.state}):[];
 function bizItem(e){return{k:"b"+e.url,label:e.name,html:"<strong>"+esc(e.name)+"</strong><span>"+esc(e.vertical)+" \u00b7 "+esc(e.city)+", "+e.state+"</span>",go:e.url}}
-var items=locB.map(bizItem).concat(cats).concat(keys);
+var items=locB.map(bizItem);
+/* QA fix (Dec 7, 2026): same starvation fix as assets/ytp.js:
+the first category match leads so it is never sliced off
+the dropdown when 8 or more businesses match. */
+if(cats.length)items=[cats[0]].concat(items,cats.slice(1),keys);
+else items=items.concat(keys);
 if(!locB.length)items=items.concat(remB.map(bizItem));
 show(s1,items.slice(0,8),pickTerm,N1)}
 /* Gemini Ship 2 (Nov 24, 2026): the empty-focus

@@ -287,7 +287,7 @@ function srcSuppressed(x) {
 }
 
 function factsParagraph(l, t, st, ap) {
-  const parts = [`${esc(l.name)} is a ${esc(t.phrase)} business in ${esc(l.city)}, ${esc(st.name)}.`];
+  const parts = [`${esc(l.name)} is ${art(t.phrase)} ${esc(t.phrase)} business in ${esc(l.city)}, ${esc(st.name)}.`];
   if (l.rating != null && l.review_count != null && !srcSuppressed(l))
     parts.push(`It holds a ${esc(l.rating_text || fmtRatingCard(l.rating))}-star ` +
       `${esc(l.rating_source || "Google")} rating from ${fmtInt(l.review_count)} ${revWord(l.review_count)}.`);
@@ -355,6 +355,8 @@ function verifiedFactCount(l) {
   if (l.image_url) n++;
   return n;
 }
+function art(w) { return /^[aeiou]/i.test(String(w || "")) ? "an" : "a"; }
+
 function gateState(l) {
   if (l.publish_state === undefined || l.publish_state === null) return "index";
   if (l.publish_state === "hold") return "hold";
@@ -371,7 +373,7 @@ function head(l, t, st) {
   const ogTitle = l.og_title || (l.rating != null ? base : `${base}: Phone Number`);
   let desc = l.meta_desc;
   if (!desc) {
-    desc = `${l.name} is a ${t.singular} in ${l.city}, ${st.name}.`;
+    desc = `${l.name} is ${art(t.singular)} ${t.singular} in ${l.city}, ${st.name}.`;
     if (l.rating != null && l.review_count != null && !srcSuppressed(l)) {
       desc += ` It has a ${fmtRating(l.rating)}-star Google rating from ${Number(l.review_count).toLocaleString("en-US")} ${revWord(l.review_count)}.`;
     }
@@ -1650,7 +1652,8 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const hf = catHoursFacts(rows);
   const top = [...ratedRows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0)).slice(0, 2); // QA6: "top-rated" sorts by rating first
 
-  const facts = [`<p><strong>${n} ${esc(t.phrase || t.label.toLowerCase())}</strong> listed in ${esc(city)}, ${st}.</p>`];
+  const nounN = t.label.toLowerCase(), noun1 = t.singular || t.phrase || nounN;
+  const facts = [`<p><strong><span id="ytp-fcount" data-noun1="${escAttr(noun1)}" data-nounn="${escAttr(nounN)}">${n} ${esc(n === 1 ? noun1 : nounN)}</span></strong> listed in ${esc(city)}, ${st}.</p>`];
   if (hf.weeks) facts.push(`<p>Of the ${hf.weeks} here with published hours: ${hf.sun} open Sunday · ${hf.late} open past 8 PM · ${hf.h24} open 24 hours.</p>`);
   if (top.length) {
     facts.push(`<p>Top-rated: ${top.map((x) => `<a href="/${x.path}/">${esc(x.name)}</a>, ★ ${Number(x.rating).toFixed(1)} ${esc(x.rating_source || "Google")} rating · ${x.review_count || 0} ${esc(x.rating_source || "Google")} reviews`).join("; ")}.</p>`);
@@ -1663,7 +1666,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const labLowC = t.label.toLowerCase(); // QA6: count FAQs take the plural label ("How many hair salons are listed"), never the singular phrase
   const catFaqs = [
     [`How many ${labLowC} are listed in ${city}, ${st}?`,
-     `${n} ${labLowC} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
+     `${n} ${n === 1 ? (t.singular || labLowC) : labLowC} ${n === 1 ? "is" : "are"} listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
   ];
   if (top.length) {
     catFaqs.push([`Who are the top-rated ${labLowC} in ${city}, ${st}?`,
@@ -1672,7 +1675,13 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   catFaqs.push([`How are ${labLowC} in ${city}, ${st} ranked?`,
     "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more. The Sort control can reorder the list by rating, review count, or distance."]);
   const faqBlock = `<section class="faq57"><h2>Frequently asked questions</h2>` +
-    catFaqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("") + `</section>`;
+    catFaqs.map(([q, a], fi) => {
+      if (fi !== 0) return `<h3>${esc(q)}</h3><p>${esc(a)}</p>`;
+      const cut = a.indexOf(`, ${st}.`);
+      const first = cut >= 0 ? a.slice(0, cut + st.length + 3) : a;
+      const rest = cut >= 0 ? a.slice(cut + st.length + 3) : "";
+      return `<h3>${esc(q)}</h3><p><span id="ytp-faqcount" data-place="${escAttr(city)}, ${st}" data-noun1="${escAttr(t.singular || labLowC)}" data-nounn="${escAttr(labLowC)}">${esc(first)}</span>${esc(rest)}</p>`;
+    }).join("") + `</section>`;
 
   const cards = rows.map((x, i) => catCard(x, i + 1, town, t)).join("");
   const pins = rows
@@ -1737,7 +1746,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
   const countWord = n === 1 ? `1 Local ${singNoun}` : `${n} Local Options`;
   const title = fitTitle(`${t.label} in ${city}, ${st}: ${countWord}`, `${t.label} in ${city}, ${st}`);
   const ratingsClause = ratedRows.length ? `, plus ratings for ${ratedRows.length} of them` : "";
-  const desc = `Compare ${n} ${t.phrase || t.label.toLowerCase()} in ${city}, ${st} with phone numbers and addresses${ratingsClause}. Get matched free with a local ${t.singular || "pro"}.`;
+  const desc = `Compare ${n} ${n === 1 ? noun1 : nounN} in ${city}, ${st} with phone numbers and addresses${ratingsClause}. Get matched free with a local ${t.singular || "pro"}.`;
   const url = `https://yourtownpros.com/${tradeSlug}/${stateSlug}/${citySlug}/`;
   const jsonld = {
     "@context": "https://schema.org",
@@ -1827,7 +1836,7 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
   const hf = catHoursFacts(rows);
   const top = [...ratedRows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.review_count || 0) - (a.review_count || 0)).slice(0, 2);
 
-  const facts = [`<p><strong>${n} ${esc(subLabel)} listings</strong> in ${esc(city)}, ${st}.</p>`];
+  const facts = [`<p><strong><span id="ytp-fcount" data-noun1="${escAttr(subLabel + " listing")}" data-nounn="${escAttr(subLabel + " listings")}">${n} ${esc(subLabel)} listing${n === 1 ? "" : "s"}</span></strong> in ${esc(city)}, ${st}.</p>`];
   if (hf.weeks) facts.push(`<p>Of the ${hf.weeks} here with published hours: ${hf.sun} open Sunday · ${hf.late} open past 8 PM · ${hf.h24} open 24 hours.</p>`);
   if (top.length) {
     facts.push(`<p>Top-rated: ${top.map((x) => `<a href="/${x.path}/">${esc(x.name)}</a>, ★ ${Number(x.rating).toFixed(1)} ${esc(x.rating_source || "Google")} rating · ${x.review_count || 0} ${esc(x.rating_source || "Google")} reviews`).join("; ")}.</p>`);
@@ -1838,7 +1847,7 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
 
   const catFaqs = [
     [`How many ${subLow} are listed in ${city}, ${st}?`,
-     `${n} ${subLow} are listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
+     `${n} ${subLow} ${n === 1 ? "is" : "are"} listed in ${city}, ${st}.` + (hf.weeks ? ` ${hf.weeks} of them publish a full week of hours.` : "")],
   ];
   if (top.length) {
     catFaqs.push([`Who are the top-rated ${subLow} in ${city}, ${st}?`,
@@ -1847,7 +1856,13 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
   catFaqs.push([`How are ${subLow} in ${city}, ${st} ranked?`,
     "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more. The Sort control can reorder the list by rating, review count, or distance."]);
   const faqBlock = `<section class="faq57"><h2>Frequently asked questions</h2>` +
-    catFaqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("") + `</section>`;
+    catFaqs.map(([q, a], fi) => {
+      if (fi !== 0) return `<h3>${esc(q)}</h3><p>${esc(a)}</p>`;
+      const cut = a.indexOf(`, ${st}.`);
+      const first = cut >= 0 ? a.slice(0, cut + st.length + 3) : a;
+      const rest = cut >= 0 ? a.slice(cut + st.length + 3) : "";
+      return `<h3>${esc(q)}</h3><p><span id="ytp-faqcount" data-place="${escAttr(city)}, ${st}" data-noun1="${escAttr(subLow)}" data-nounn="${escAttr(subLow)}">${esc(first)}</span>${esc(rest)}</p>`;
+    }).join("") + `</section>`;
 
   const cards = rows.map((x, i) => catCard(x, i + 1, town, t)).join("");
   const pins = rows
@@ -1980,6 +1995,10 @@ const CAT_SCRIPTS = `<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dis
     if (note) note.hidden = state.sort !== "distance";
     var rc = document.getElementById("ytp-rcount");
     if (rc) rc.textContent = vis.length + (vis.length === 1 ? " pro in " : " pros in ") + (rc.getAttribute("data-place") || "");
+    var fc = document.getElementById("ytp-fcount");
+    if (fc) fc.textContent = vis.length + " " + (vis.length === 1 ? fc.getAttribute("data-noun1") : fc.getAttribute("data-nounn"));
+    var fq = document.getElementById("ytp-faqcount");
+    if (fq) fq.textContent = vis.length + " " + (vis.length === 1 ? fq.getAttribute("data-noun1") : fq.getAttribute("data-nounn")) + (vis.length === 1 ? " is listed in " : " are listed in ") + (fq.getAttribute("data-place") || "") + ".";
     if (pinSync) pinSync();
   }
   function wireBtns(sel, attr, fn) {
@@ -2136,7 +2155,8 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
 
   const n = rows.length;
   const lab = t.label;
-  const labLow = t.phrase || t.label.toLowerCase();
+  const labLow = t.label.toLowerCase();
+  const labCnt = n === 1 && t.singular ? t.singular : labLow;
   const stName = stRow.name;
   const naddr = rows.filter((x) => x.address && String(x.address).trim()).length;
   const nhours = rows.filter((x) => { try { const h = JSON.parse(x.hours_json || "null"); return Array.isArray(h) && h.length > 0; } catch { return false; } }).length;
@@ -2186,11 +2206,11 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
   const topCity = cities[0];
   const faqs = [
     [`How many ${labLow} are in ${stName}?`,
-     `YourTownPros lists ${fmtNum(n)} ${labLow} across ${fmtNum(cities.length)} ${stName} cities, including ${fmtNum(topCity.n)} in ${topCity.name}.`],
+     `YourTownPros lists ${fmtNum(n)} ${labCnt} across ${fmtNum(cities.length)} ${stName} ${cities.length === 1 ? "city" : "cities"}, including ${fmtNum(topCity.n)} in ${topCity.name}.`],
     [`Which ${stName} city has the most ${labLow}?`,
-     `${topCity.name}, with ${fmtNum(topCity.n)} listed ${labLow}.` + (cities.length > 1 ? ` Next is ${cities[1].name} with ${fmtNum(cities[1].n)}.` : "")],
+     `${topCity.name}, with ${fmtNum(topCity.n)} listed ${topCity.n === 1 && t.singular ? t.singular : labLow}.` + (cities.length > 1 ? ` Next is ${cities[1].name} with ${fmtNum(cities[1].n)}.` : "")],
     [`How does YourTownPros verify these listings?`,
-     `We check each listing against public sources. In ${stName}, ${fmtNum(naddr)} of the ${fmtNum(n)} ${labLow} have a verified street address, ${fmtNum(nhours)} have verified hours, and ${fmtNum(nweb)} have a website on file.`],
+     `We check each listing against public sources. In ${stName}, ${fmtNum(naddr)} of the ${fmtNum(n)} ${labCnt} have a verified street address, ${fmtNum(nhours)} have verified hours, and ${fmtNum(nweb)} have a website on file.`],
   ];
 
   const cards = cities.map((c) =>
@@ -2409,12 +2429,13 @@ async function renderTradeHub(db, tradeSlug) {
   const bubbles = stateList.filter((s) => cent.has(s.code))
     .map((s) => { const c = cent.get(s.code); return { name: s.name, url: `/${tradeSlug}/${s.slug}/`, lat: c.la / c.k, lng: c.ln / c.k, n: s.n }; });
 
-  const lab = t.label, labLow = t.phrase || t.label.toLowerCase();
+  const lab = t.label, labLow = t.label.toLowerCase();
   const n = rows.length, ns = stateList.length;
+  const labCnt = n === 1 && t.singular ? t.singular : labLow;
   const topState = stateList[0];
   const faqs = [
     [`How many ${labLow} are listed on YourTownPros?`,
-     `${fmtNum(n)} ${labLow} across ${ns} states. ${topState.name} has the most, with ${fmtNum(topState.n)}.`],
+     `${fmtNum(n)} ${labCnt} across ${ns} state${ns === 1 ? "" : "s"}. ${topState.name} has the most, with ${fmtNum(topState.n)}.`],
     [`How are ${labLow} ranked in each city?`,
      "Featured partners come first and are labeled Sponsored. After them, pros with reviews rank ahead of pros without reviews; among reviewed pros, a higher rating and more reviews count for more."],
   ];
@@ -2434,15 +2455,15 @@ async function renderTradeHub(db, tradeSlug) {
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / ${esc(lab)}</nav>` +
     `<h1>${esc(lab)}</h1>` +
-    `<p class="sub">${fmtNum(n)} businesses listed in ${ns} state${ns === 1 ? "" : "s"}.</p>` +
+    `<p class="sub">${fmtNum(n)} business${n === 1 ? "" : "es"} listed in ${ns} state${ns === 1 ? "" : "s"}.</p>` +
     partner + mapBlock +
     `<h2>Browse ${esc(labLow)} by state</h2><div class="grid">${cards}</div>` +
     (top10.length ? `<h2>Top-rated ${esc(labLow)}</h2><ol style="list-style:none;margin:0;padding:0">${topRatedHtml(top10, (x) => `${x.city}, ${x.state}`)}</ol>` : "") +
     `<h2>${esc(lab)} questions</h2>` + faqHtml +
     `</main>`;
-  let title = `${lab}: ${fmtNum(n)} Businesses in ${ns} States | YourTownPros`;
+  let title = `${lab}: ${fmtNum(n)} Business${n === 1 ? "" : "es"} in ${ns} State${ns === 1 ? "" : "s"} | YourTownPros`;
   if (title.length > 60) title = `${lab} | YourTownPros`;
-  let desc = `Find ${fmtNum(n)} ${labLow} across ${ns} states on a map, with verified addresses, hours and ratings where shown.`;
+  let desc = `Find ${fmtNum(n)} ${labCnt} across ${ns} state${ns === 1 ? "" : "s"} on a map, with verified addresses, hours and ratings where shown.`;
   if (desc.length > 160) desc = fitDesc(desc, 160);
   const url = `https://yourtownpros.com/${tradeSlug}/`;
   const headHtml = hubHead({ title, desc, url, ogImage: t.og_image, faqs, crumbs: [

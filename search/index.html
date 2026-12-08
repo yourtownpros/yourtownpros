@@ -366,13 +366,18 @@ function srchSummary(res, label, town, st) {
       for (i = 0; i < TA.cats.length; i++) { c = TA.cats[i];
         var cands = [c.label.toLowerCase()]
               .concat(c.syn || []), d = 99;
+        var sq = sing57(qn);
         for (var j2 = 0; j2 < cands.length; j2++) {
-          var dd = lev57(sing57(qn), sing57(cands[j2]));
-          if (dd < d) d = dd;
+          var sc = sing57(cands[j2]);
+          if (sc.charAt(0) === sq.charAt(0)) {
+            var dd = lev57(sq, sc);
+            if (dd < d) d = dd; }
           var ws = cands[j2].split(" ");
           for (var k = 0; k < ws.length; k++) {
-            var dw = lev57(sing57(qn), sing57(ws[k]));
-            if (dw < d) d = dw; } }
+            var sw = sing57(ws[k]);
+            if (sw.charAt(0) === sq.charAt(0)) {
+              var dw = lev57(sq, sw);
+              if (dw < d) d = dw; } } }
         var th = qn.length <= 5 ? 1 : 2;
         if (d <= th) { if (d < fbd) { fbd = d;
           fbest = c.slug; ftie = false; }
@@ -1035,7 +1040,7 @@ function srchSummary(res, label, town, st) {
         'or <a href="/add-business/">add a business</a> ' +
         'in ' + stF65.name + '.</p></div>';
       return; }
-    if (!items.length) { emptyQueryState(label, TA65); return; }
+    if (!items.length) { emptyQueryState(qRaw || label, TA65); return; }
     hEl.textContent = label + ": pick your town" +
       (stF65 ? " in " + stF65.name : "");
     document.title = label + " | YourTownPros";

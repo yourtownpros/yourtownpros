@@ -990,7 +990,7 @@ async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {
     if (typeof effLat !== "number" || typeof effLng !== "number") continue;
     const d = havMi([clat, clng], [effLat, effLng]);
     if (d == null) continue;
-    const bird = /^birdeye/i.test(String(r.rating_source || ""));
+    const supp = srcSuppressed(r);
     let attrs = [];
     try { const a = JSON.parse(r.attrs_json || "[]"); if (Array.isArray(a)) attrs = a; } catch { attrs = []; }
     placed.push({
@@ -1003,8 +1003,8 @@ async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {
         phone: r.phone || "",
         lat: r.lat != null ? r.lat : null, lng: r.lng != null ? r.lng : null,
         pin: r.lat != null, effLat: effLat, effLng: effLng,
-        rating: bird ? null : r.rating, reviews: bird ? null : r.review_count,
-        rsrc: bird ? "Birdeye" : (r.rating_source || "Google"),
+        rating: supp ? null : r.rating, reviews: supp ? null : r.review_count,
+        rsrc: supp ? null : (r.rating_source || "Google"),
         hours: !!(r.hours_json && r.hours_json !== "[]" && r.hours_json !== "null"),
         claimed: false, web: !!r.website, attrs: attrs,
       },

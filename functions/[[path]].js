@@ -191,6 +191,22 @@ export async function onRequest(context) {
     }
   }
 
+  // Live typeahead API (Dec 7, 2026): /api/typeahead is served by the
+  // render core from D1, replacing the Dec 1 static typeahead.json in
+  // the header search. Same fail shape as /api/search: on a core fault
+  // the JSON error is returned as-is and the header script falls back
+  // to the static file.
+  if (segments.length === 2 && segments[0] === "api" && segments[1] === "typeahead") {
+    try {
+      return await renderer.fetch(request, env, context);
+    } catch (err) {
+      return new Response(JSON.stringify({ error: "typeahead_unavailable" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    }
+  }
+
   const isCategoryShape =
     isGet && segments.length === 3 && VERTICALS.has(segments[0]);
   const isSubcategoryShape =

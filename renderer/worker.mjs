@@ -2606,6 +2606,213 @@ function withAgeGate(html, tradeSlug) {
   return html + gate;
 }
 
+// Live sitemaps from D1 (Dec 8, 2026): /sitemap*.xml is generated from D1
+// by the render core, replacing the static files last rebuilt Dec 2, 2026.
+// The static set had gone stale the same way search had before the Dec 7
+// /api/search fix: it still listed the deleted AI Foot URL (now a 301),
+// missed the restaurant-split listings and the new scooter shops, and
+// carried 8 redirect-source duplicate URLs. Generation mirrors the
+// renderer's own visibility gate everywhere: a listing counts exactly
+// when hubRows would count it (leadHold + gateState index, not DNC),
+// and a listing URL is listed only when it renders 200, so paths in the
+// redirects table are excluded. That is the same gate the category, hub,
+// state and trade pages use, so every sitemap URL resolves to a
+// live-renderable page. Per-URL lastmod is the dataset_version date, so
+// a data ship refreshes every lastmod at once, and responses are cached
+// under a versioned key like the rendered pages. On any fault the
+// adapter falls back to the static file, so a fault degrades freshness,
+// never the sitemap itself. Within each file, URLs are sorted; the
+// static files used generator order, so shard membership differs from
+// the Dec 2 files while the shard URLs stay the same shape.
+const SITEMAP_PATH = /^\/sitemap(-[a-z0-9]+(-[a-z0-9]+)*)?\.xml$/;
+const SITEMAP_SHARD_SIZE = 5000;
+const SITEMAP_HEADERS = {
+  ...PAGE_HEADERS,
+  "Content-Type": "application/xml; charset=utf-8",
+  "Cache-Control":
+    "public, max-age=0, s-maxage=2592000, stale-while-revalidate=86400, stale-if-error=2592000",
+};
+// Fixed pages with no D1 source, carried over verbatim in static-file
+// order from the Dec 2 sitemap-misc.xml. The home page also appears in
+// sitemap-priority.xml, as it did in the static set.
+const SITEMAP_MISC_URLS = [
+  "https://yourtownpros.com/",
+  "https://yourtownpros.com/claim/",
+  "https://yourtownpros.com/add-business/",
+  "https://yourtownpros.com/for-business/",
+  "https://yourtownpros.com/privacy/",
+  "https://yourtownpros.com/terms/",
+  "https://yourtownpros.com/copyright/",
+  "https://yourtownpros.com/accessibility/",
+  "https://yourtownpros.com/colorado/after-hours/",
+  "https://yourtownpros.com/about/",
+  "https://yourtownpros.com/contact/",
+  "https://yourtownpros.com/how-we-source-data/",
+  "https://yourtownpros.com/ratings-sources/",
+  "https://yourtownpros.com/how-pros-rank/",
+  "https://yourtownpros.com/remove-or-claim-my-listing/",
+  "https://yourtownpros.com/categories/",
+  "https://yourtownpros.com/architecture/",
+];
+
+// The SQL form of gateState for the four publish_state values D1
+// carries (NULL, index, noindex, hold), plus the DNC exclusion
+// /api/search uses. verified_fact_count is populated on every
+// publish_state='index' row, so COALESCE only guards a future NULL.
+const SITEMAP_GATE_SQL =
+  "(l.publish_state IS NULL OR (l.publish_state = 'index' AND COALESCE(l.verified_fact_count, 0) >= 3)) " +
+  "AND COALESCE(l.dnc, 0) = 0";
+
+function sitemapLastmod(version) {
+  const m = /^(\d{4})(\d{2})(\d{2})T/.exec(String(version || ""));
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  return new Date().toISOString().slice(0, 10);
+}
+
+function sitemapUrlXml(urls, lastmod) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) => "<url><loc>" + esc(u) + "</loc><lastmod>" + lastmod + "</lastmod></url>").join("\n") +
+    "\n</urlset>\n";
+}
+
+// Paged .all(): D1 answers a bounded batch per query, so long scans page
+// with LIMIT/OFFSET over a unique order. The path order is the listing
+// primary key, so paging is deterministic. Registry scans have no order
+// because only the resulting set is used.
+async function sitemapQueryPaged(db, sql, pageSize) {
+  const out = [];
+  for (let off = 0; ; off += pageSize) {
+    const res = await db.prepare(sql + " LIMIT ? OFFSET ?").bind(pageSize, off).all();
+    const batch = res.results || [];
+    for (const r of batch) out.push(r);
+    if (batch.length < pageSize) break;
+  }
+  return out;
+}
+
+// One scan of the gate-passing listings, lead-hold filtered in JS
+// exactly like hubRows and renderCategory do. Every sitemap set below
+// derives from this one list, so the sets cannot disagree with each
+// other or with the rendered pages.
+async function sitemapVisibleListings(db) {
+  const holds = await leadHold(db);
+  const rows = await sitemapQueryPaged(db,
+    "SELECT l.path, l.trade_slug, l.state_slug, l.city_slug FROM listings l " +
+    "WHERE " + SITEMAP_GATE_SQL + " ORDER BY l.path", 1000);
+  return rows.filter((r) => !holds.has(r.path));
+}
+
+// Listing URLs: visible listings minus redirect sources, whose pages
+// 301 instead of rendering 200. Sorted, so shard boundaries are stable
+// for a given dataset.
+async function sitemapListingPaths(db) {
+  const visible = await sitemapVisibleListings(db);
+  const reds = await sitemapQueryPaged(db, "SELECT from_path FROM redirects", 1000);
+  const redSet = new Set(reds.map((r) => r.from_path));
+  return visible.filter((r) => !redSet.has(r.path)).map((r) => "https://yourtownpros.com/" + r.path + "/");
+}
+
+// Category, hub, state-page and trade-hub sets, each filtered by the
+// registry row its renderer requires (category_towns, towns, states,
+// trades), so a listed URL is one its renderer returns non-null for.
+// Subcategory pages come from subcategory_pages where indexable = 1,
+// the same column that drives the robots meta on the page itself.
+async function sitemapRegistrySets(db) {
+  const visible = await sitemapVisibleListings(db);
+  const catRows = await sitemapQueryPaged(db,
+    "SELECT trade_slug, state_slug, city_slug FROM category_towns", 1000);
+  const catSet = new Set(catRows.map((r) => r.trade_slug + "|" + r.state_slug + "|" + r.city_slug));
+  const townRows = await sitemapQueryPaged(db,
+    "SELECT state_slug, city_slug FROM towns", 1000);
+  const townSet = new Set(townRows.map((r) => r.state_slug + "|" + r.city_slug));
+  const stateRows = await sitemapQueryPaged(db, "SELECT state_slug FROM states", 1000);
+  const stateSet = new Set(stateRows.map((r) => r.state_slug));
+  const tradeRows = await sitemapQueryPaged(db, "SELECT trade_slug FROM trades", 1000);
+  const tradeSet = new Set(tradeRows.map((r) => r.trade_slug));
+  const subRows = await sitemapQueryPaged(db,
+    "SELECT trade_slug, state_slug, city_slug, subcategory FROM subcategory_pages " +
+    "WHERE indexable = 1 AND listings_3_facts > 0", 1000);
+  const cats = new Set(), towns = new Set(), tradeStates = new Set(), trades = new Set();
+  for (const r of visible) {
+    if (tradeSet.has(r.trade_slug) && stateSet.has(r.state_slug)) {
+      tradeStates.add(r.trade_slug + "/" + r.state_slug + "/");
+      trades.add(r.trade_slug + "/");
+    }
+    if (stateSet.has(r.state_slug) && townSet.has(r.state_slug + "|" + r.city_slug)) {
+      towns.add(r.state_slug + "/" + r.city_slug + "/");
+    }
+    const catKey = r.trade_slug + "|" + r.state_slug + "|" + r.city_slug;
+    if (tradeSet.has(r.trade_slug) && townSet.has(r.state_slug + "|" + r.city_slug) && catSet.has(catKey)) {
+      cats.add(r.trade_slug + "/" + r.state_slug + "/" + r.city_slug + "/");
+    }
+  }
+  return {
+    cats: [...cats].sort(),
+    subcats: subRows.map((r) =>
+      r.trade_slug + "/" + r.state_slug + "/" + r.city_slug + "/" + r.subcategory + "/").sort(),
+    towns: [...towns].sort(),
+    tradeStates: [...tradeStates].sort(),
+    trades: [...trades].sort(),
+    states: [...stateSet].sort().map((s) => s + "/"),
+  };
+}
+
+async function handleSitemap(request, env, ctx, url) {
+  const cache = request.method === "GET" ? defaultCache() : null;
+  const version = await datasetVersion(env.DB);
+  let key = null;
+  if (cache) {
+    key = cacheKeyFor(url, version);
+    const hit = await cacheMatch(cache, key);
+    if (hit) return hit;
+  }
+  const lastmod = sitemapLastmod(version);
+  const name = url.pathname.slice(1);
+  let xml = null;
+  if (name === "sitemap.xml") {
+    const paths = await sitemapListingPaths(env.DB);
+    const shards = Math.max(1, Math.ceil(paths.length / SITEMAP_SHARD_SIZE));
+    const subs = ["sitemap-priority.xml"];
+    for (let i = 1; i <= shards; i++) {
+      subs.push(i === 1 ? "sitemap-listings.xml" : "sitemap-listings-" + i + ".xml");
+    }
+    subs.push("sitemap-categories.xml", "sitemap-hubs.xml", "sitemap-misc.xml");
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      subs.map((s) => "<sitemap><loc>https://yourtownpros.com/" + s + "</loc><lastmod>" + lastmod + "</lastmod></sitemap>").join("\n") +
+      "\n</sitemapindex>\n";
+  } else if (name === "sitemap-listings.xml" || /^sitemap-listings-\d+\.xml$/.test(name)) {
+    const n = name === "sitemap-listings.xml" ? 1 : parseInt(name.slice("sitemap-listings-".length, -".xml".length), 10);
+    const paths = await sitemapListingPaths(env.DB);
+    const start = (n - 1) * SITEMAP_SHARD_SIZE;
+    if (!n || n < 1 || start >= paths.length) return new Response("Not found", { status: 404 });
+    xml = sitemapUrlXml(paths.slice(start, start + SITEMAP_SHARD_SIZE), lastmod);
+  } else if (name === "sitemap-categories.xml") {
+    const sets = await sitemapRegistrySets(env.DB);
+    const all = sets.cats.map((c) => "https://yourtownpros.com/" + c)
+      .concat(sets.subcats.map((c) => "https://yourtownpros.com/" + c));
+    xml = sitemapUrlXml(all, lastmod);
+  } else if (name === "sitemap-hubs.xml") {
+    const sets = await sitemapRegistrySets(env.DB);
+    xml = sitemapUrlXml(sets.towns.map((t) => "https://yourtownpros.com/" + t), lastmod);
+  } else if (name === "sitemap-priority.xml") {
+    const sets = await sitemapRegistrySets(env.DB);
+    const all = ["https://yourtownpros.com/"]
+      .concat(sets.states.map((s) => "https://yourtownpros.com/" + s))
+      .concat(sets.trades.map((t) => "https://yourtownpros.com/" + t))
+      .concat(sets.tradeStates.map((t) => "https://yourtownpros.com/" + t));
+    xml = sitemapUrlXml(all, lastmod);
+  } else if (name === "sitemap-misc.xml") {
+    xml = sitemapUrlXml(SITEMAP_MISC_URLS, lastmod);
+  } else {
+    return new Response("Not found", { status: 404 });
+  }
+  const res = new Response(xml, { status: 200, headers: SITEMAP_HEADERS });
+  if (cache && key) await cachePut(cache, key, res.clone(), ctx);
+  return res;
+}
+
 
 export default {
   async fetch(request, env, ctx) {
@@ -2619,6 +2826,17 @@ export default {
       if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
       try { return await handleTypeaheadApi(request, env, ctx, url); }
       catch { return searchJsonResponse({ error: "typeahead_unavailable" }, 500); }
+    }
+    // Live sitemaps from D1 (Dec 8, 2026): /sitemap*.xml is generated
+    // from D1 by handleSitemap. A fault or an unknown sitemap name
+    // returns a non-200 here so the adapter falls back to the static
+    // file, the same fail-open shape as the other D1 endpoints.
+    if (SITEMAP_PATH.test(url.pathname)) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      try { return await handleSitemap(request, env, ctx, url); }
+      catch { return new Response("Sitemap unavailable", { status: 500 }); }
     }
     const m = LISTING_PATH.exec(url.pathname);
     if (!m) {

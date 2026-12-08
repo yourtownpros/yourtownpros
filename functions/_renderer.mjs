@@ -1074,6 +1074,128 @@ async function handleSearchApi(request, env, ctx, url) {
   return res;
 }
 
+// Live typeahead API (Dec 7, 2026): GET /api/typeahead returns the full
+// suggestion catalog (cats, towns, names) generated from D1 in the exact
+// shape of the static typeahead.json it replaces. The static file was
+// last rebuilt Dec 1, 2026, so every listing added, removed, or
+// corrected after that date was missing from the header search dropdown
+// (the /search/ page itself went live with /api/search earlier today).
+// The payload is built once per dataset_version and served from the
+// edge cache under a versioned key, like the rendered pages; the header
+// script falls back to the static file if this endpoint errors, so a
+// fault degrades freshness, never search itself. Visibility mirrors
+// /api/search name mode: not DNC, not held, not lead-held; noindex
+// listings are included because their pages exist and render. The syn,
+// shared, and nk blocks are editorial constants carried over verbatim
+// from the Dec 1 catalog; they have no D1 source.
+const TA_SYN = {"auto-repair": ["mechanic", "oil change", "brake repair", "brakes", "car repair", "transmission repair", "check engine light", "auto shop", "engine repair", "car inspection", "auto mechanic", "car mechanic"], "barbers": ["barber shop", "fade", "beard trim", "hot towel shave", "mens haircut", "buzz cut", "barbershop"], "cleaners": ["house cleaning", "maid service", "deep cleaning", "move out cleaning", "housekeeper", "recurring cleaning", "airbnb cleaning", "office cleaning", "dry cleaner", "laundry"], "electricians": ["electrical panel", "panel upgrade", "wiring", "outlet install", "ceiling fan install", "lighting install", "generator install", "ev charger", "smoke detector", "electrician"], "hair-salons": ["hair color", "balayage", "highlights", "blowout", "hair stylist", "perm", "hair extensions", "keratin treatment", "hairdresser"], "hvac": ["furnace repair", "ac repair", "air conditioning", "heating repair", "heat pump", "duct cleaning", "thermostat", "ac not cooling", "new furnace", "air conditioner repair", "heating and cooling"], "lawn-and-landscaping": ["lawn care", "landscaping", "lawn mowing", "yard cleanup", "sprinkler repair", "tree trimming", "landscape design", "snow removal"], "locksmiths": ["locked out", "lockout service", "rekey", "lock change", "car key replacement", "key fob", "safe opening", "locksmith near me", "locksmith"], "med-spas": ["botox", "fillers", "lip filler", "laser hair removal", "chemical peel", "microneedling", "medspa", "aesthetic clinic"], "nails": ["manicure", "pedicure", "gel nails", "acrylic nails", "nail tech", "nail art", "dip powder", "nail salon"], "pet-grooming": ["dog grooming", "dog bath", "groomer", "pet groomer", "cat grooming", "dog nail trim", "puppy grooming", "deshedding", "pet bath", "dog wash", "dog groomer", "pet wash"], "plumbers": ["water heater", "drain cleaning", "clogged drain", "leak repair", "sewer line", "burst pipe", "toilet repair", "faucet repair", "repiping", "rooter", "plumber", "plumbing", "leaking pipe", "leaky pipe"], "roofing": ["roof repair", "roof replacement", "new roof", "roof leak", "shingles", "gutters", "roofing contractor", "metal roof", "roofer"], "towing": ["tow truck", "towing service", "roadside assistance", "wrecker", "flatbed tow", "winch out", "car towing"], "veterinary": ["vet", "animal hospital", "pet clinic", "emergency vet", "spay and neuter", "pet vaccinations", "pet dental", "animal clinic"]};
+const TA_SHARED = {"haircut": ["barbers", "hair-salons"], "hair cut": ["barbers", "hair-salons"], "facials": ["med-spas", "spas"]};
+const TA_NK = ["n", "u", "t", "c", "s", "v", "la", "lo", "fl"];
+
+async function buildTypeahead(db) {
+  const version = await datasetVersion(db);
+  const tradesRes = await db.prepare(
+    "SELECT trade_slug, label FROM trades ORDER BY trade_slug"
+  ).all();
+  const cats = (tradesRes.results || []).map((t) => ({
+    slug: t.trade_slug, label: t.label, syn: TA_SYN[t.trade_slug] || [],
+  }));
+  const partnerRes = await db.prepare(
+    "SELECT DISTINCT profile_path FROM partner_cards WHERE COALESCE(active, 0) = 1"
+  ).all();
+  const partnerPaths = new Set((partnerRes.results || []).map((r) => r.profile_path));
+  const townsRes = await db.prepare(
+    "SELECT state, city_slug, city, state_slug, lat, lng FROM towns"
+  ).all();
+  const townRow = new Map();
+  for (const t of townsRes.results || []) townRow.set(t.state + "|" + t.city_slug, t);
+  const holds = await leadHold(db);
+  const rows = [];
+  const PAGE = 15000;
+  for (let off = 0; ; off += PAGE) {
+    const res = await db.prepare(
+      "SELECT l.path, l.name, l.city, l.state, l.state_slug, l.city_slug, " +
+      "l.review_count, l.lat, l.lng, t.label AS tlabel " +
+      "FROM listings l JOIN trades t ON t.trade_slug = l.trade_slug " +
+      "WHERE COALESCE(l.dnc, 0) = 0 AND COALESCE(l.publish_state, '') != 'hold' " +
+      "ORDER BY l.path LIMIT ? OFFSET ?"
+    ).bind(PAGE, off).all();
+    const batch = res.results || [];
+    for (const r of batch) if (!holds.has(r.path)) rows.push(r);
+    if (batch.length < PAGE) break;
+  }
+  const centroid = new Map();
+  for (const r of rows) {
+    if (typeof r.lat === "number" && typeof r.lng === "number") {
+      const k = r.state + "|" + r.city_slug;
+      const c = centroid.get(k) || { la: 0, lo: 0, n: 0 };
+      c.la += r.lat; c.lo += r.lng; c.n += 1;
+      centroid.set(k, c);
+    }
+  }
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const effCoords = (r) => {
+    if (typeof r.lat === "number" && typeof r.lng === "number") return [r.lat, r.lng];
+    const t = townRow.get(r.state + "|" + r.city_slug);
+    if (t && typeof t.lat === "number" && typeof t.lng === "number") return [t.lat, t.lng];
+    const c = centroid.get(r.state + "|" + r.city_slug);
+    if (c && c.n > 0) return [c.la / c.n, c.lo / c.n];
+    return null;
+  };
+  const townAgg = new Map();
+  for (const r of rows) {
+    const k = r.state + "|" + r.city_slug;
+    let a = townAgg.get(k);
+    if (!a) {
+      const t = townRow.get(k);
+      a = {
+        n: t && t.city ? t.city : r.city, s: r.state, ct: 0,
+        la: null, lo: null,
+        u: "/" + r.state_slug + "/" + r.city_slug + "/",
+        sh: r.state === "CO" ? ["co-1.json", "co-2.json"] : [r.state.toLowerCase() + ".json"],
+        sample: r,
+      };
+      townAgg.set(k, a);
+    }
+    a.ct += 1;
+  }
+  const towns = [];
+  for (const a of townAgg.values()) {
+    const ec = effCoords(a.sample);
+    if (ec) { a.la = r3(ec[0]); a.lo = r3(ec[1]); }
+    delete a.sample;
+    towns.push(a);
+  }
+  towns.sort((a, b) => (b.ct - a.ct) || String(a.n).localeCompare(String(b.n)));
+  const names = [];
+  for (const r of rows) {
+    const ec = effCoords(r);
+    if (!ec) continue;
+    names.push([
+      r.name, "/" + r.path + "/", r.tlabel, r.city, r.state,
+      r.review_count || 0, r3(ec[0]), r3(ec[1]),
+      partnerPaths.has(r.path) ? 2 : 0,
+    ]);
+  }
+  names.sort((a, b) => (b[8] - a[8]) || (b[5] - a[5]) || String(a[0]).localeCompare(String(b[0])));
+  return { v: "d1-" + version, cats: cats, towns: towns, names: names, shared: TA_SHARED, nk: TA_NK };
+}
+
+async function handleTypeaheadApi(request, env, ctx, url) {
+  const cache = defaultCache();
+  let key = null;
+  if (cache) {
+    key = new Request(url.origin + url.pathname +
+      "?__ytpv=" + encodeURIComponent(await datasetVersion(env.DB)), { method: "GET" });
+    const hit = await cacheMatch(cache, key);
+    if (hit) return hit;
+  }
+  const payload = await buildTypeahead(env.DB);
+  const res = searchJsonResponse(payload, 200);
+  if (cache && key) await cachePut(cache, key, res.clone(), ctx);
+  return res;
+}
+
 // Cloudflare Worker entry for listing pages (gate d). NOT deployed by this
 // build; deployment is an account step listed in ACCOUNT-STEPS.md.
 //
@@ -2511,6 +2633,11 @@ export default {
       if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
       try { return await handleSearchApi(request, env, ctx, url); }
       catch { return searchJsonResponse({ error: "search_unavailable" }, 500); }
+    }
+    if (url.pathname === "/api/typeahead" || url.pathname === "/api/typeahead/") {
+      if (request.method !== "GET") return searchJsonResponse({ error: "method" }, 405);
+      try { return await handleTypeaheadApi(request, env, ctx, url); }
+      catch { return searchJsonResponse({ error: "typeahead_unavailable" }, 500); }
     }
     const m = LISTING_PATH.exec(url.pathname);
     if (!m) {

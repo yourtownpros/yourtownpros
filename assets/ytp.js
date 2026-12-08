@@ -136,9 +136,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAll(nul
 
 /* SHIP 1 (spec 2.2): window.YTPLoad, the one shared loader: a URL is fetched at most once per page; some indexes persist in sessionStorage under versioned keys. */
 window.YTPLoad = (function () {
-  var BUILD = "v532-20261119-item65";
+  var BUILD = "v534-20261207-ta-live";
   var cache = {}, pending = {};
-  var SESS = { "/typeahead.json": "ytp-ta-",
+  var SESS = { "/api/typeahead": "ytp-ta-", "/typeahead.json": "ytp-ta-",
     "/cities-index.json": "ytp-ci-",
     "/zip-index.json": "ytp-zi-",
     "/category-index.json": "ytp-cat-" };
@@ -211,7 +211,7 @@ function setupCombo(input,box){input.setAttribute("role","combobox");input.setAt
 setupCombo(f1,s1);setupCombo(f2,s2);
 function syncCombo(box,input,hi){var open=box.style.display==="block";input.setAttribute("aria-expanded",open?"true":"false");var links=box.querySelectorAll("a");for(var i=0;i<links.length;i++)links[i].setAttribute("aria-selected",i===hi?"true":"false");if(open&&hi>=0&&links[hi])input.setAttribute("aria-activedescendant",links[hi].id);else input.removeAttribute("aria-activedescendant")}
 function hideSug(box,input){box.style.display="none";syncCombo(box,input,-1)}
-function loadTA(cb){if(TA){cb();return}window.YTPLoad.cb("/typeahead.json",function(d){TA=d||{cats:[],towns:[],names:[],shared:{}};if(TA.names&&TA.names.length&&Array.isArray(TA.names[0]))TA.names=TA.names.map(function(a){return{n:a[0],u:a[1],t:a[2],vs:String(a[1]).split("/")[1],c:a[3],s:a[4],v:a[5],la:a[6],lo:a[7],cl:(a[8]&1)?1:0,f:(a[8]&2)?1:0}});cb()})}
+function loadTA(cb){if(TA){cb();return}var fin=function(d){TA=d||{cats:[],towns:[],names:[],shared:{}};if(TA.names&&TA.names.length&&Array.isArray(TA.names[0]))TA.names=TA.names.map(function(a){return{n:a[0],u:a[1],t:a[2],vs:String(a[1]).split("/")[1],c:a[3],s:a[4],v:a[5],la:a[6],lo:a[7],cl:(a[8]&1)?1:0,f:(a[8]&2)?1:0}});cb()};window.YTPLoad.cb("/api/typeahead",function(d){if(d){fin(d)}else{window.YTPLoad.cb("/typeahead.json",fin)}})}
 function loadCT(cb){if(CT){cb();return}window.YTPLoad.cb("/cities-index.json",function(d){CT=d||[];cb()})}
 function loadCAT(cb){if(CAT){cb();return}window.YTPLoad.cb("/category-index.json",function(d){CAT=d||{};cb()})}
 function loadZIP65(cb){if(ZIPD){cb();return}window.YTPLoad.cb("/zip-index.json",function(d){ZIPD=d||{};cb()})}

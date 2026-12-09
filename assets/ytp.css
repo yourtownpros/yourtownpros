@@ -1511,3 +1511,9 @@ select, textarea {
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   box-shadow: 0 0 0 3px rgba(14, 122, 95, 0.18);
 }
+
+/* Brand chip removal: the live sheet (min-width:1200px) paints .brand with its
+   own dark chip inside the glass bar. Kill the chip; the logo sits on the glass. */
+@media (min-width: 1200px) {
+  .header-home .brand { background: transparent; border-radius: 0; box-shadow: none; }
+}

@@ -522,7 +522,13 @@ function fullAddress(l) {
   // Refresh 2026-11-14: this replaces the older suffix-matching rule,
   // which diverged on ZIP+4 and full-state-name addresses.
   if (!l.address) return null;
-  return l.address.includes(`, ${l.state}`) ? l.address : `${l.address}, ${l.city}, ${l.state}`;
+  if (l.address.includes(`, ${l.state}`)) return l.address;
+  // Street-plus-ZIP-only shape ('1521 N Custer Rd, Suite 2300, 75071'):
+  // the ZIP belongs after city and state, so insert ', {City}, {ST}'
+  // before the trailing ZIP instead of appending after it (QA Dec 9, C1).
+  const zm = /^(.*?),\s*(\d{5}(?:-\d{4})?)\s*$/.exec(l.address.trim());
+  if (zm) return `${zm[1]}, ${l.city}, ${l.state} ${zm[2]}`;
+  return `${l.address}, ${l.city}, ${l.state}`;
 }
 // The map block's pin label address: the street line from streetParts
 // plus ", {City}, {ST}", or just "{City}, {ST}" when there is no street.

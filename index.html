@@ -63,7 +63,25 @@ comes from typeahead.json names, mapped to the row
 shape this script has always used. */
 function YL(){if(window.YTPLoad)return window.YTPLoad;if(!window._ytfb){var c={},p={};window._ytfb={json:function(u){if(c[u])return Promise.resolve(c[u]);if(p[u])return p[u];p[u]=fetch(u).then(function(r){return r.json()}).then(function(d){c[u]=d;delete p[u];return d}).catch(function(e){delete p[u];throw e});return p[u]},cb:function(u,f){this.json(u).then(function(d){f(d)},function(){f(null)})}}}return window._ytfb}
 var TAC=null,TAS=null;
-function loadD(cb){if(D){cb();return}var fin=function(d){TAC=(d&&d.cats)||[];TAS=(d&&d.shared)||{};var ns=(d&&d.names)||[];D=ns.map(function(e){if(Array.isArray(e))return{name:e[0],vertical:e[2],vslug:String(e[1]).split("/")[1],url:e[1],city:e[3],state:e[4],v:e[5]||0,la:e[6],lo:e[7],cl:(e[8]&1)?1:0,f:(e[8]&2)?1:0,attrs:[],services:[]};return{name:e.n,vertical:e.t,vslug:e.vs,url:e.u,city:e.c,state:e.s,v:e.v||0,la:e.la,lo:e.lo,cl:e.cl||0,f:e.f||0,attrs:[],services:[]}});cb()};YL().cb("/api/typeahead",function(d){if(d){fin(d)}else{YL().cb("/typeahead.json",fin)}})}
+function mapHeroName(e){if(Array.isArray(e))return{name:e[0],vertical:e[2],vslug:String(e[1]).split("/")[1],url:e[1],city:e[3],state:e[4],v:e[5]||0,la:e[6],lo:e[7],cl:(e[8]&1)?1:0,f:(e[8]&2)?1:0,attrs:[],services:[]};return{name:e.n,vertical:e.t,vslug:e.vs,url:e.u,city:e.c,state:e.s,v:e.v||0,la:e.la,lo:e.lo,cl:e.cl||0,f:e.f||0,attrs:[],services:[]}}
+/* Query mode (Dec 9, 2026): /api/typeahead without parameters returns
+the slim catalog (cats and shared only); business matches are fetched
+per query (taFetchHero) and ranked server-side with the same item-64
+semantics sugBizLocal implements. D stays empty in server mode. If
+the endpoint errors, the static typeahead.json is loaded instead and
+the local path runs on it unchanged (legacy mode), via a plain fetch
+for the same session-key reason as the header module. */
+function loadD(cb){if(D){cb();return}var fin=function(d){TAC=(d&&d.cats)||[];TAS=(d&&d.shared)||{};D=[];cb()};YL().cb("/api/typeahead",function(d){if(d){fin(d)}else{loadDLegacy(cb)}})}
+function loadDLegacy(cb){if(D&&D.length){cb();return}
+fetch("/typeahead.json").then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){if(d){TAC=(d&&d.cats)||[];TAS=(d&&d.shared)||{};D=((d&&d.names)||[]).map(mapHeroName)}cb()}).catch(function(){cb()})}
+var taSeqH=0,taTimerH=null;
+function taFetchHero(q,cb){var hc=resolveCity();
+var u="/api/typeahead?q="+encodeURIComponent(q);
+if(hc&&typeof hc.lat==="number")u+="&xlat="+hc.lat+"&xlo="+hc.lng+"&xst="+encodeURIComponent(hc.state);
+var seq=++taSeqH;
+fetch(u).then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){if(seq!==taSeqH)return;
+if(!d||!d.hero){cb(null);return}
+cb({local:(d.hero.local||[]).map(mapHeroName),remote:(d.hero.remote||[]).map(mapHeroName)})}).catch(function(){if(seq===taSeqH)cb(null)})}
 function loadCT(cb){if(CT){cb();return}YL().cb("/cities-index.json",function(d){CT=d||[];cb()})}
 function loadCAT(cb){if(CAT){cb();return}YL().cb("/category-index.json",function(d){CAT=d||{};cb()})}
 var ZIPD=null;
@@ -98,6 +116,26 @@ var links=box.querySelectorAll("a");
 for(var i=0;i<links.length;i++){(function(a,it){a.addEventListener("click",function(ev){ev.preventDefault();fn(it)})})(links[i],items[i])}}
 function pickTerm(it){pickB=it.k.charAt(0)==="c"?null:it.go;pickV=it.vslug||null;pickCat=it.k.charAt(0)==="c";f1.value=it.label;hideSug(s1,N1);ensure(go)}
 function sugBiz(){var q=f1.value.trim().toLowerCase();q=nearMe57(q).q;if(q.length<1||!D){hideSug(s1,N1);N1.items=[];return}
+if(D.length){sugBizLocal(q);return}
+if(taTimerH)clearTimeout(taTimerH);
+taTimerH=setTimeout(function(){taFetchHero(q,function(np){if(np){sugBizShow(q,np.local,np.remote,null);return}
+loadDLegacy(function(){if(D&&D.length)sugBizLocal(q);else{hideSug(s1,N1);N1.items=[]}})})},120)}
+function sugBizShow(q,locB,remB,catsOverride){
+var cm=catMatches57(q),cats=[],keys=[],ci;
+for(ci=0;ci<cm.length;ci++)(cm[ci].src==="k"?keys:cats).push(cm[ci]);
+function catItem(c){return{k:"c"+c.slug,label:c.label,vslug:c.slug,html:"<strong>"+esc(c.label)+"</strong><span>Category</span>",go:"/"+c.slug+"/"}}
+cats=cats.map(catItem);keys=keys.map(catItem);
+if(catsOverride)cats=catsOverride;
+function bizItem(e){return{k:"b"+e.url,label:e.name,html:"<strong>"+esc(e.name)+"</strong><span>"+esc(e.vertical)+" \u00b7 "+esc(e.city)+", "+e.state+"</span>",go:e.url}}
+var items=locB.map(bizItem);
+/* QA fix (Dec 7, 2026): same starvation fix as assets/ytp.js:
+the first category match leads so it is never sliced off
+the dropdown when 8 or more businesses match. */
+if(cats.length)items=[cats[0]].concat(items,cats.slice(1),keys);
+else items=items.concat(keys);
+if(!locB.length)items=items.concat(remB.map(bizItem));
+show(s1,items.slice(0,8),pickTerm,N1)}
+function sugBizLocal(q){
 var cm=catMatches57(q),cats=[],keys=[],ci;
 for(ci=0;ci<cm.length;ci++)(cm[ci].src==="k"?keys:cats).push(cm[ci]);
 function catItem(c){return{k:"c"+c.slug,label:c.label,vslug:c.slug,html:"<strong>"+esc(c.label)+"</strong><span>Category</span>",go:"/"+c.slug+"/"}}
@@ -117,15 +155,7 @@ business matches. With no active city, every match
 is local. */
 var locB=hc?biz.filter(function(e){return e.state===hc.state}):biz;
 var remB=hc?biz.filter(function(e){return e.state!==hc.state}):[];
-function bizItem(e){return{k:"b"+e.url,label:e.name,html:"<strong>"+esc(e.name)+"</strong><span>"+esc(e.vertical)+" \u00b7 "+esc(e.city)+", "+e.state+"</span>",go:e.url}}
-var items=locB.map(bizItem);
-/* QA fix (Dec 7, 2026): same starvation fix as assets/ytp.js:
-the first category match leads so it is never sliced off
-the dropdown when 8 or more businesses match. */
-if(cats.length)items=[cats[0]].concat(items,cats.slice(1),keys);
-else items=items.concat(keys);
-if(!locB.length)items=items.concat(remB.map(bizItem));
-show(s1,items.slice(0,8),pickTerm,N1)}
+sugBizShow(q,locB,remB,cats)}
 /* Gemini Ship 2 (Nov 24, 2026): the empty-focus
 dropdown, the same store and contract as the header
 module in assets/ytp.js (shared localStorage key
@@ -133,8 +163,8 @@ ytp-recent-q57). Focusing the empty what box shows up
 to 3 recent searches, rendered synchronously from
 localStorage, plus up to 5 top trades for the active
 city ranked by review volume in the typeahead data.
-No new network call: the trades read the payload the
-focus handler already loads. */
+Since Dec 9, 2026 the trades come from the ?top=1 query
+mode (server-aggregated from the same data). */
 var RECQ="ytp-recent-q57";
 function recentsQ(){try{var v=JSON.parse(localStorage.getItem(RECQ)||"[]");
 return Array.isArray(v)?v.filter(function(x){return typeof x==="string"&&!!x}).slice(0,3):[]}catch(e){return[]}}
@@ -154,15 +184,24 @@ var agg=tradeAggH(city)||tradeAggH(null);if(!agg)return[];
 var bySlug={},i;
 for(i=0;i<TAC.length;i++)bySlug[TAC[i].slug]=TAC[i];
 return Object.keys(agg).sort(function(a,b){return agg[b]-agg[a]}).map(function(s){return bySlug[s]}).filter(Boolean).slice(0,5)}
-function showEmptyH(){var rec=recentsQ(),items=[],i;
+/* Query mode (Dec 9, 2026): top trades come from
+/api/typeahead?top=1 (server-side taTopTrades, the same
+aggregation topTradesH runs locally in legacy mode). */
+var topCacheH={};
+function fetchTopH(cb){if(D&&D.length){cb(topTradesH());return}
+var city=resolveCity()||savedCity57();
+var key=city?(city.city+"|"+city.state):"";
+if(topCacheH[key]){cb(topCacheH[key]);return}
+var u="/api/typeahead?top=1";if(city)u+="&city="+encodeURIComponent(city.city)+"&state="+encodeURIComponent(city.state);
+fetch(u).then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){var tt=(d&&d.top)||[];topCacheH[key]=tt;cb(tt)}).catch(function(){cb([])})}
+function showEmptyH(tt){var rec=recentsQ(),items=[],i;
 for(i=0;i<rec.length;i++)items.push({rec:rec[i],html:"<strong>"+esc(rec[i])+"</strong><span>Recent search</span>"});
-if(D){var tt=topTradesH();
-for(i=0;i<tt.length;i++)items.push({k:"c"+tt[i].slug,label:tt[i].label,vslug:tt[i].slug,html:"<strong>"+esc(tt[i].label)+"</strong><span>Category</span>",go:"/"+tt[i].slug+"/"})}
+if(tt){for(i=0;i<tt.length;i++)items.push({k:"c"+tt[i].slug,label:tt[i].label,vslug:tt[i].slug,html:"<strong>"+esc(tt[i].label)+"</strong><span>Category</span>",go:"/"+tt[i].slug+"/"})}
 if(!items.length){hideSug(s1,N1);N1.items=[];return}
 show(s1,items,function(it){if(it.rec){pickB=null;pickV=null;pickCat=false;f1.value=it.rec;hideSug(s1,N1);ensure(go);return}
 pickTerm(it)},N1)}
 function sugWhatH(){if(f1.value.trim()){loadD(sugBiz);return}
-showEmptyH();loadD(showEmptyH)}
+showEmptyH(null);loadD(function(){fetchTopH(showEmptyH)})}
 function cityMatches(q){var name=q,st="",ci=q.indexOf(",");
 if(ci>-1){name=q.slice(0,ci).trim();st=q.slice(ci+1).trim()}
 if(st){var so=stateOf65(st);if(so)st=so.abbr.toLowerCase()}

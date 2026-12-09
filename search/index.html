@@ -38,7 +38,7 @@ html.ytp-modal-lock{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>
 
 window.YTPLoad = (function () {
-  var BUILD = "v537-20261207-ta-live";
+  var BUILD = "v538-20261209-ta-q";
   var cache = {}, pending = {};
   var SESS = { "/api/typeahead": "ytp-ta-", "/typeahead.json": "ytp-ta-",
     "/cities-index.json": "ytp-ci-",
@@ -1158,14 +1158,46 @@ function srchSummary(res, label, town, st) {
         esc(e.t) + " · " + esc(e.c) + ", " + e.s +
         "</p>" + phone + "</div></article>"; }).join(""); }
   
+function mapTaRow(a) { return { n: a[0], u: a[1], t: a[2],
+    c: a[3], s: a[4], v: a[5], la: a[6], lo: a[7],
+    cl: (a[8] & 1) ? 1 : 0, f: (a[8] & 2) ? 1 : 0 }; }
 function renderNameStatic(q, TA) {
     var qn = normQ(q), ms = [];
     if (TA && TA.names && qn) ms = TA.names.filter(
       function (e) {
         return normQ(e.n).indexOf(qn) > -1; })
       .slice(0, 12);
-    if (!ms.length) { emptyQueryState(q, TA); return; }
-    renderNameCards(q, ms); }
+    if (TA && TA.names) {
+      /* Legacy payload in hand (the static file loaded at init):
+      the original local behavior, unchanged. */
+      if (!ms.length) { emptyQueryState(q, TA); return; }
+      renderNameCards(q, ms); return; }
+    /* Query mode (Dec 9, 2026): TA is the slim catalog (no names),
+    so the fallback rows come from /api/typeahead?q= (the fb list:
+    first 12 catalog-order matches under this same predicate,
+    computed server-side), and only if that fails from the static
+    typeahead.json, filtered locally exactly as before. */
+    fetch("/api/typeahead?q=" + encodeURIComponent(q))
+      .then(function (r) { if (!r.ok) throw new Error("ta");
+        return r.json(); })
+      .then(function (d) {
+        var rows = (d && d.fb) || [];
+        if (rows.length) { renderNameCards(q, rows.map(mapTaRow)); return; }
+        legacyNameStatic(q, TA); })
+      .catch(function () { legacyNameStatic(q, TA); }); }
+  function legacyNameStatic(q, TA) {
+    fetch("/typeahead.json")
+      .then(function (r) { if (!r.ok) throw new Error("ta");
+        return r.json(); })
+      .then(function (d) {
+        var qn = normQ(q), ms = [];
+        if (d && d.names && qn) ms = d.names.map(mapTaRow).filter(
+          function (e) {
+            return normQ(e.n).indexOf(qn) > -1; })
+          .slice(0, 12);
+        if (!ms.length) { emptyQueryState(q, TA); return; }
+        renderNameCards(q, ms); })
+      .catch(function () { emptyQueryState(q, TA); }); }
   function renderNameState(q, TA) {
     setSolo(true);
     try { var f1 = document.getElementById("ytp-q57");

@@ -519,12 +519,14 @@ jobs:
             # rapid --file call in a row (Dec 8, 2026 geocode applies). Up to
             # 4 attempts with a 25s pause; spacing between files below too.
             local attempt=1 ok=0
-            while [ "$attempt" -le 4 ]; do
+            while [ "$attempt" -le 6 ]; do
               if wrangler d1 execute "$D1_DATABASE" --remote --json --file "$rel" > "$out" 2> "$err"; then
                 ok=1; break
               fi
-              echo "APPLY ATTEMPT $attempt FAILED for $rel; pausing 25s before retry."
-              sleep 25
+              local pause=$((attempt * 60))
+              if [ "$pause" -gt 240 ]; then pause=240; fi
+              echo "APPLY ATTEMPT $attempt FAILED for $rel; pausing ${pause}s before retry."
+              sleep "$pause"
               attempt=$((attempt + 1))
             done
             if [ "$ok" = "1" ]; then

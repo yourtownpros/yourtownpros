@@ -1004,7 +1004,49 @@ function likeEscape(s) {
   return String(s).replace(/[\\%_]/g, (c) => "\\" + c);
 }
 
+// D1 caps a LIKE pattern at 50 characters (Senior-QA pass 2, N1).
+// The name statement binds "%" + escaped + "%", so the escaped query
+// may be at most 48 chars; past that, production D1 throws and the
+// router answered 500 search_unavailable. The boundary is the escaped
+// pattern, not the raw query: 48 plain chars worked, 49 failed, and
+// escape-heavy queries failed at shorter raw lengths (30 underscores
+// = a 62-char pattern). Queries that fit keep the exact SQL path in
+// searchNameRows; longer ones take searchNameRowsLong, which never
+// binds a pattern over the cap.
+const NAME_LIKE_ESC_MAX = 48;
+
+function escLikePrefix(s, maxEsc) {
+  // Longest raw prefix of s whose likeEscape() length is <= maxEsc.
+  let out = "";
+  let used = 0;
+  for (const ch of String(s)) {
+    const w = ch === "\\" || ch === "%" || ch === "_" ? 2 : 1;
+    if (used + w > maxEsc) break;
+    used += w;
+    out += ch;
+  }
+  return out;
+}
+
+function nameRowOut(r) {
+  const supp = srcSuppressed(r);
+  return { n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state,
+    ph: r.phone || "", r: supp ? null : roundRating(r.rating),
+    v: supp ? null : r.review_count, rs: supp ? null : (r.rating_source || "Google") };
+}
+
+function reviewCountDesc(a, b) {
+  // The SQL order used by the name statement: (review_count IS NULL)
+  // ASC, review_count DESC.
+  const an = a.review_count == null, bn = b.review_count == null;
+  if (an !== bn) return an ? 1 : -1;
+  return (b.review_count || 0) - (a.review_count || 0);
+}
+
 async function searchNameRows(db, q, limit) {
+  if (likeEscape(q).length > NAME_LIKE_ESC_MAX) {
+    return searchNameRowsLong(db, q, limit);
+  }
   const like = "%" + likeEscape(q) + "%";
   const pre = likeEscape(q) + "%";
   const res = await db.prepare(
@@ -1018,12 +1060,108 @@ async function searchNameRows(db, q, limit) {
   const holds = await leadHold(db);
   return (res.results || [])
     .filter((r) => !holds.has(r.path))
-    .map((r) => {
-      const supp = srcSuppressed(r);
-      return { n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state,
-        ph: r.phone || "", r: supp ? null : roundRating(r.rating),
-        v: supp ? null : r.review_count, rs: supp ? null : (r.rating_source || "Google") };
-    });
+    .map(nameRowOut);
+}
+
+// Intent words that carry no listing signal; dropped before token
+// matching so a natural-language query ("the best rated plumbing
+// company near me in denver") matches on its content words.
+const NAME_QUERY_STOPWORDS = new Set([
+  "a", "an", "the", "and", "or", "of", "at", "in", "on", "near",
+  "me", "my", "for", "to", "with", "best", "rated", "top", "find",
+  "get", "please", "looking",
+]);
+
+const NAME_LONG_SELECT =
+  "SELECT l.path, l.name, l.city, l.state, l.state_slug, l.phone, l.rating, l.review_count, l.rating_source, t.label AS tlabel " +
+  "FROM listings l JOIN trades t ON t.trade_slug = l.trade_slug ";
+
+async function searchNameRowsLong(db, q, limit) {
+  const ql = q.toLowerCase();
+  const words = ql.split(/\s+/).filter(Boolean);
+  const content = [...new Set(words.filter((w) => !NAME_QUERY_STOPWORDS.has(w)))];
+  let rows;
+  if (content.length && words.length > 1) {
+    rows = await searchNameTokenRows(db, ql, content, limit);
+  } else {
+    rows = await searchNamePhraseRows(db, ql, limit);
+  }
+  const holds = await leadHold(db);
+  return rows.filter((r) => !holds.has(r.path)).map(nameRowOut);
+}
+
+// Exact substring semantics for an overlong single-phrase query: the
+// SQL pattern is built from a capped prefix of the query (any name
+// containing the query contains the prefix), and the full match and
+// ranking are finished in JS in the SQL path's order (prefix match
+// first, then review_count DESC, nulls last).
+async function searchNamePhraseRows(db, ql, limit) {
+  const like = "%" + likeEscape(escLikePrefix(ql, NAME_LIKE_ESC_MAX)) + "%";
+  const res = await db.prepare(
+    NAME_LONG_SELECT +
+    "WHERE l.name LIKE ? ESCAPE '\\' AND COALESCE(l.dnc, 0) = 0 " +
+    "AND COALESCE(l.publish_state, '') != 'hold' LIMIT 5000"
+  ).bind(like).all();
+  const rows = (res.results || [])
+    .filter((r) => String(r.name).toLowerCase().includes(ql));
+  rows.sort((a, b) => {
+    const pa = String(a.name).toLowerCase().startsWith(ql) ? 0 : 1;
+    const pb = String(b.name).toLowerCase().startsWith(ql) ? 0 : 1;
+    return pa - pb || reviewCountDesc(a, b);
+  });
+  return rows.slice(0, limit);
+}
+
+// Token matching for an overlong multi-word query: a listing scores
+// one point per content token found in its name + city + state text
+// (state_slug spelled out, so "colorado" matches CO rows). SQL only
+// gathers candidates: one capped LIKE pattern per kept token across
+// the four text fields, so no bound pattern exceeds D1's cap.
+// Ranking: full-phrase name match first, then token score, then
+// tokens matched in the name itself, then review_count. When any
+// listing matches two or more tokens, one-token matches are dropped
+// as noise; otherwise they are kept rather than returning nothing.
+async function searchNameTokenRows(db, ql, content, limit) {
+  const kept = [...content]
+    .sort((a, b) => likeEscape(b).length - likeEscape(a).length)
+    .slice(0, 10);
+  const conds = [];
+  const binds = [];
+  for (const t of kept) {
+    const like = "%" + likeEscape(escLikePrefix(t, NAME_LIKE_ESC_MAX)) + "%";
+    conds.push("(l.name LIKE ? ESCAPE '\\' OR l.city LIKE ? ESCAPE '\\' OR " +
+      "l.state LIKE ? ESCAPE '\\' OR l.state_slug LIKE ? ESCAPE '\\')");
+    binds.push(like, like, like, like);
+  }
+  const res = await db.prepare(
+    NAME_LONG_SELECT +
+    "WHERE (" + conds.join(" OR ") + ") AND COALESCE(l.dnc, 0) = 0 " +
+    "AND COALESCE(l.publish_state, '') != 'hold' " +
+    "ORDER BY (l.review_count IS NULL) ASC, l.review_count DESC LIMIT 5000"
+  ).bind(...binds).all();
+  const scored = [];
+  for (const r of res.results || []) {
+    const nameL = String(r.name).toLowerCase();
+    const hay = nameL + " " + String(r.city || "").toLowerCase() + " " +
+      String(r.state || "").toLowerCase() + " " +
+      String(r.state_slug || "").replace(/-/g, " ");
+    let score = 0, nameHits = 0;
+    for (const t of content) {
+      if (hay.includes(t)) score++;
+      if (nameL.includes(t)) nameHits++;
+    }
+    if (score) {
+      scored.push({ r: r, score: score, nameHits: nameHits,
+        phrase: nameL.includes(ql) ? 1 : 0 });
+    }
+  }
+  let best = 0;
+  for (const s of scored) if (s.score > best) best = s.score;
+  const pool = best >= 2 ? scored.filter((s) => s.score >= 2) : scored;
+  pool.sort((a, b) =>
+    b.phrase - a.phrase || b.score - a.score || b.nameHits - a.nameHits ||
+    reviewCountDesc(a.r, b.r));
+  return pool.slice(0, limit).map((s) => s.r);
 }
 
 async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {

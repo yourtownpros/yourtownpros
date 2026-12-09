@@ -1094,20 +1094,33 @@ async function handleSearchApi(request, env, ctx, url) {
   return res;
 }
 
-// Live typeahead API (Dec 7, 2026): GET /api/typeahead returns the full
-// suggestion catalog (cats, towns, names) generated from D1 in the exact
-// shape of the static typeahead.json it replaces. The static file was
-// last rebuilt Dec 1, 2026, so every listing added, removed, or
+// Live typeahead API (Dec 7, 2026; query mode Dec 9, 2026): the full
+// suggestion catalog (cats, towns, names) is generated from D1 in the
+// exact shape of the static typeahead.json it replaces. The static file
+// was last rebuilt Dec 1, 2026, so every listing added, removed, or
 // corrected after that date was missing from the header search dropdown
 // (the /search/ page itself went live with /api/search earlier today).
-// The payload is built once per dataset_version and served from the
-// edge cache under a versioned key, like the rendered pages; the header
-// script falls back to the static file if this endpoint errors, so a
-// fault degrades freshness, never search itself. Visibility mirrors
+// The catalog is built once per dataset_version; the header script
+// falls back to the static file if this endpoint errors, so a fault
+// degrades freshness, never search itself. Visibility mirrors
 // /api/search name mode: not DNC, not held, not lead-held; noindex
 // listings are included because their pages exist and render. The syn,
 // shared, and nk blocks are editorial constants carried over verbatim
 // from the Dec 1 catalog; they have no D1 source.
+//
+// Query mode (Dec 9, 2026, Senior-QA P1): the no-parameter response no
+// longer ships names. At 59k rows the names block was 97 percent of a
+// 7.74 MB payload (1.95 MB gzipped, max-age=0), so a first keystroke in
+// the search box stalled behind a ~2 MB uncached download. Clients now
+// fetch per query: ?q=<text> returns the header, hero, and /search/
+// fallback match lists for that text, ranked server-side by line-level
+// ports of the three client ranking functions, over the same catalog
+// rows in the same order, so the visible suggestions are unchanged.
+// ?top=1&city=&state= returns the empty-focus top-trades list the
+// clients used to aggregate from the full names block. The no-q
+// response is the slim catalog (cats, towns, shared, nk), about 47 KB
+// gzipped. The full catalog is still built per version and is cached
+// under an internal key (?__tafull=1) that is never served to clients.
 const TA_SYN = {"auto-repair": ["mechanic", "oil change", "brake repair", "brakes", "car repair", "transmission repair", "check engine light", "auto shop", "engine repair", "car inspection", "auto mechanic", "car mechanic"], "barbers": ["barber shop", "fade", "beard trim", "hot towel shave", "mens haircut", "buzz cut", "barbershop"], "cleaners": ["house cleaning", "maid service", "deep cleaning", "move out cleaning", "housekeeper", "recurring cleaning", "airbnb cleaning", "office cleaning", "dry cleaner", "laundry"], "electricians": ["electrical panel", "panel upgrade", "wiring", "outlet install", "ceiling fan install", "lighting install", "generator install", "ev charger", "smoke detector", "electrician"], "hair-salons": ["hair color", "balayage", "highlights", "blowout", "hair stylist", "perm", "hair extensions", "keratin treatment", "hairdresser"], "hvac": ["furnace repair", "ac repair", "air conditioning", "heating repair", "heat pump", "duct cleaning", "thermostat", "ac not cooling", "new furnace", "air conditioner repair", "heating and cooling"], "lawn-and-landscaping": ["lawn care", "landscaping", "lawn mowing", "yard cleanup", "sprinkler repair", "tree trimming", "landscape design", "snow removal"], "locksmiths": ["locked out", "lockout service", "rekey", "lock change", "car key replacement", "key fob", "safe opening", "locksmith near me", "locksmith"], "med-spas": ["botox", "fillers", "lip filler", "laser hair removal", "chemical peel", "microneedling", "medspa", "aesthetic clinic"], "nails": ["manicure", "pedicure", "gel nails", "acrylic nails", "nail tech", "nail art", "dip powder", "nail salon"], "pet-grooming": ["dog grooming", "dog bath", "groomer", "pet groomer", "cat grooming", "dog nail trim", "puppy grooming", "deshedding", "pet bath", "dog wash", "dog groomer", "pet wash"], "plumbers": ["water heater", "drain cleaning", "clogged drain", "leak repair", "sewer line", "burst pipe", "toilet repair", "faucet repair", "repiping", "rooter", "plumber", "plumbing", "leaking pipe", "leaky pipe"], "roofing": ["roof repair", "roof replacement", "new roof", "roof leak", "shingles", "gutters", "roofing contractor", "metal roof", "roofer"], "towing": ["tow truck", "towing service", "roadside assistance", "wrecker", "flatbed tow", "winch out", "car towing"], "veterinary": ["vet", "animal hospital", "pet clinic", "emergency vet", "spay and neuter", "pet vaccinations", "pet dental", "animal clinic"]};
 const TA_SHARED = {"haircut": ["barbers", "hair-salons"], "hair cut": ["barbers", "hair-salons"], "facials": ["med-spas", "spas"]};
 const TA_NK = ["n", "u", "t", "c", "s", "v", "la", "lo", "fl"];
@@ -1234,16 +1247,176 @@ async function handleCountsApi(request, env, ctx, url) {
   return res;
 }
 
-async function handleTypeaheadApi(request, env, ctx, url) {
+// Typeahead query-mode ranking (Dec 9, 2026). Each function is a
+// line-level port of the client function it replaces, run over index
+// rows in catalog order with the runtime's stable sort, exactly as the
+// clients run them over the downloaded payload today:
+//   taHeaderParts <- assets/ytp.js nameParts (loc = activeLoc())
+//   taHeroParts   <- index.html hero sugBiz business leg (hc = the
+//                    CT-resolved city), top 8 per side: the hero
+//                    composes at most 8 rows, so this is lossless
+//   taFallback    <- search/index.html renderNameStatic (first 12 in
+//                    catalog order under the normQ predicate)
+//   taTopTrades   <- ytp.js tradeAgg57 + topTrades57 (the hero's
+//                    tradeAggH + topTradesH are the same logic)
+// Index row: { a: [n,u,t,c,s,v,la,lo,fl], nn, nl, vs, pri } where nn
+// is normQ(name), nl is name.toLowerCase(), pri folds the flag bits
+// the way the clients' pri64 does ((f?2:0)+(cl?1:0)).
+function taNormQ(q) { return String(q == null ? "" : q).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+function taHavMi(aLa, aLo, bLa, bLo) { var R = 3959, p = Math.PI / 180, dLa = (bLa - aLa) * p, dLo = (bLo - aLo) * p, h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(aLa * p) * Math.cos(bLa * p) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
+function taHavKm(a, b, c, d) { var R = 6371, t = Math.PI / 180, x = (c - a) * t, y = (d - b) * t, h = Math.sin(x / 2) * Math.sin(x / 2) + Math.cos(a * t) * Math.cos(c * t) * Math.sin(y / 2) * Math.sin(y / 2); return 2 * R * Math.asin(Math.sqrt(h)); }
+function taNameStr(nl, qn) { if (nl.indexOf(qn) === 0) return 0; var ws = nl.split(/[^a-z0-9]+/); for (var i = 0; i < ws.length; i++) if (ws[i] && ws[i].indexOf(qn) === 0) return 1; return 2; }
+function taEx64(nl, q) { if (nl === q) return 0; if (nl.indexOf(q) === 0) return 1; var ws = nl.split(/[^a-z0-9]+/); for (var i = 0; i < ws.length; i++) if (ws[i] && ws[i].indexOf(q) === 0) return 2; return 3; }
+function taRowOut(r) { return r.a; }
+
+function taIndexRows(catalog) {
+  return (catalog.names || []).map(function (a) {
+    return { a: a, nn: taNormQ(a[0]), nl: String(a[0]).toLowerCase(),
+      vs: String(a[1]).split("/")[1], pri: ((a[8] & 2) ? 2 : 0) + ((a[8] & 1) ? 1 : 0) };
+  });
+}
+
+function taHeaderParts(rows, q, loc) {
+  var qn = taNormQ(q);
+  if (qn.length < 2) return { local: [], remote: [] };
+  var ms = rows.filter(function (r) { return r.nn.indexOf(qn) > -1; });
+  function srt(a, b) { return taNameStr(a.nl, qn) - taNameStr(b.nl, qn) || b.pri - a.pri || (b.a[5] || 0) - (a.a[5] || 0); }
+  if (!loc) { ms.sort(srt); return { local: ms.slice(0, 5).map(taRowOut), remote: [] }; }
+  var near = [], far = [], rem = [];
+  for (var i = 0; i < ms.length; i++) { var r = ms[i];
+    if (typeof r.a[6] === "number") { var d = taHavMi(r.a[6], r.a[7], loc.lat, loc.lng);
+      if (d <= 50) near.push({ r: r, d: d }); else if (r.a[4] === loc.state) far.push(r); else rem.push(r); }
+    else if (r.a[4] === loc.state) far.push(r); else rem.push(r); }
+  near.sort(function (x, y) { return taNameStr(x.r.nl, qn) - taNameStr(y.r.nl, qn) || y.r.pri - x.r.pri || x.d - y.d || (y.r.a[5] || 0) - (x.r.a[5] || 0); });
+  far.sort(srt); rem.sort(srt);
+  var local = near.slice(0, 5).map(function (x) { return x.r; });
+  if (near.length < 2) local = near.map(function (x) { return x.r; }).concat(far).slice(0, 5);
+  return { local: local.map(taRowOut), remote: rem.slice(0, 5).map(taRowOut) };
+}
+
+function taHeroParts(rows, q, hc) {
+  if (!q) return { local: [], remote: [] };
+  var biz = rows.filter(function (r) { return r.nl.indexOf(q) > -1; });
+  var dec = biz.map(function (r) { return { r: r, d: (hc && typeof hc.lat === "number" && typeof r.a[6] === "number") ? taHavKm(r.a[6], r.a[7], hc.lat, hc.lng) : 1e18 }; });
+  dec.sort(function (x, y) { return taEx64(x.r.nl, q) - taEx64(y.r.nl, q) || x.d - y.d || y.r.pri - x.r.pri || (y.r.a[5] || 0) - (x.r.a[5] || 0); });
+  var sorted = dec.map(function (x) { return x.r; });
+  var locB = hc ? sorted.filter(function (r) { return r.a[4] === hc.state; }) : sorted;
+  var remB = hc ? sorted.filter(function (r) { return r.a[4] !== hc.state; }) : [];
+  return { local: locB.slice(0, 8).map(taRowOut), remote: remB.slice(0, 8).map(taRowOut) };
+}
+
+function taFallback(rows, q) {
+  var qn = taNormQ(q);
+  if (!qn) return [];
+  return rows.filter(function (r) { return r.nn.indexOf(qn) > -1; }).slice(0, 12).map(taRowOut);
+}
+
+function taTopTrades(rows, cats, city, state) {
+  function agg(cn, st) { var a = {}, n = 0;
+    for (var i = 0; i < rows.length; i++) { var r = rows[i];
+      if (cn && !(r.a[3] === cn && r.a[4] === st)) continue;
+      a[r.vs] = (a[r.vs] || 0) + (r.a[5] || 0); n++; }
+    return n ? a : null; }
+  var bySlug = {}, i;
+  for (i = 0; i < cats.length; i++) bySlug[cats[i].slug] = cats[i];
+  var a = city ? (agg(city, state) || agg(null, null)) : agg(null, null);
+  if (!a) return [];
+  return Object.keys(a).sort(function (x, y) { return a[y] - a[x]; })
+    .map(function (s) { return bySlug[s]; }).filter(Boolean).slice(0, 5)
+    .map(function (c) { return { slug: c.slug, label: c.label }; });
+}
+
+// The full catalog (with names) for the current dataset version:
+// isolate memo first, then the internal Cache API entry, then a D1
+// build. The internal entry is never served to clients; it exists so
+// a fresh isolate parses the cached catalog instead of rebuilding
+// from D1, the same economics the public entry had before query mode.
+let taIndexMemo = { version: null, full: null, rows: null };
+
+async function typeaheadFull(env, ctx, origin) {
+  const version = await datasetVersion(env.DB);
+  if (taIndexMemo.full && taIndexMemo.version === version) return taIndexMemo;
   const cache = defaultCache();
+  const fullKey = cache ? new Request(origin + "/api/typeahead?__tafull=1&__ytpv=" +
+    encodeURIComponent(version), { method: "GET" }) : null;
+  if (cache && fullKey) {
+    const hit = await cacheMatch(cache, fullKey);
+    if (hit) {
+      try {
+        const full = await hit.json();
+        if (full && Array.isArray(full.names)) {
+          taIndexMemo = { version: version, full: full, rows: taIndexRows(full) };
+          return taIndexMemo;
+        }
+      } catch { /* fall through to a D1 build */ }
+    }
+  }
+  const full = await buildTypeahead(env.DB);
+  taIndexMemo = { version: version, full: full, rows: taIndexRows(full) };
+  if (cache && fullKey) {
+    await cachePut(cache, fullKey, new Response(JSON.stringify(full), {
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    }), ctx);
+  }
+  return taIndexMemo;
+}
+
+function taLocParam(sp, p) {
+  const lat = parseFloat(sp.get(p + "lat")), lng = parseFloat(sp.get(p + "lo"));
+  const st = (sp.get(p + "st") || "").trim().toUpperCase();
+  if (!isFinite(lat) || !isFinite(lng) || !st) return null;
+  return { lat: lat, lng: lng, state: st };
+}
+
+async function handleTypeaheadApi(request, env, ctx, url) {
+  const sp = url.searchParams;
+  const cache = defaultCache();
+  const version = await datasetVersion(env.DB);
+  // Query and top modes: small per-request payloads, cached under the
+  // sorted parameter set plus the dataset version (the /api/search
+  // cache convention). h* carries the header module's activeLoc(),
+  // x* the hero module's resolved city; an absent group is computed
+  // with no location, exactly as that module behaves with an empty or
+  // unresolvable where box.
+  if (sp.has("q") || sp.has("top")) {
+    let key = null;
+    if (cache) {
+      const qs = new URLSearchParams(sp);
+      qs.sort();
+      key = new Request(url.origin + url.pathname + "?" + qs.toString() +
+        "&__ytpv=" + encodeURIComponent(version), { method: "GET" });
+      const hit = await cacheMatch(cache, key);
+      if (hit) return hit;
+    }
+    const idx = await typeaheadFull(env, ctx, url.origin);
+    let payload;
+    if (sp.has("top")) {
+      const city = (sp.get("city") || "").trim();
+      const state = (sp.get("state") || "").trim().toUpperCase();
+      payload = { v: idx.full.v, top: taTopTrades(idx.rows, idx.full.cats, city ? city : null, state) };
+    } else {
+      const q = sp.get("q") || "";
+      payload = { v: idx.full.v, q: q,
+        hdr: taHeaderParts(idx.rows, q, taLocParam(sp, "h")),
+        hero: taHeroParts(idx.rows, q, taLocParam(sp, "x")),
+        fb: taFallback(idx.rows, q) };
+    }
+    const res = searchJsonResponse(payload, 200);
+    if (cache && key) await cachePut(cache, key, res.clone(), ctx);
+    return res;
+  }
+  // Catalog mode: the slim suggestion catalog (cats, towns, shared,
+  // nk). Names are served per query above, never in bulk.
   let key = null;
   if (cache) {
     key = new Request(url.origin + url.pathname +
-      "?__ytpv=" + encodeURIComponent(await datasetVersion(env.DB)), { method: "GET" });
+      "?__ytpv=" + encodeURIComponent(version), { method: "GET" });
     const hit = await cacheMatch(cache, key);
     if (hit) return hit;
   }
-  const payload = await buildTypeahead(env.DB);
+  const idx = await typeaheadFull(env, ctx, url.origin);
+  const f = idx.full;
+  const payload = { v: f.v, cats: f.cats, towns: f.towns, shared: f.shared, nk: f.nk };
   const res = searchJsonResponse(payload, 200);
   if (cache && key) await cachePut(cache, key, res.clone(), ctx);
   return res;

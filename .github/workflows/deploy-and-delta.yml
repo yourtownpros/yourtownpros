@@ -515,7 +515,19 @@ jobs:
             # written into the apply report first, then the job fails loudly
             # before the file is recorded, exactly as before.
             local out="$REPORT_DIR/last-apply.json" err="$REPORT_DIR/last-apply.err"
-            if wrangler d1 execute "$D1_DATABASE" --remote --json --file "$rel" > "$out" 2> "$err"; then
+            # Retry transient D1 API failures: runs were dying on the third
+            # rapid --file call in a row (Dec 8, 2026 geocode applies). Up to
+            # 4 attempts with a 25s pause; spacing between files below too.
+            local attempt=1 ok=0
+            while [ "$attempt" -le 4 ]; do
+              if wrangler d1 execute "$D1_DATABASE" --remote --json --file "$rel" > "$out" 2> "$err"; then
+                ok=1; break
+              fi
+              echo "APPLY ATTEMPT $attempt FAILED for $rel; pausing 25s before retry."
+              sleep 25
+              attempt=$((attempt + 1))
+            done
+            if [ "$ok" = "1" ]; then
               local stmts changed written
               local clean="$REPORT_DIR/last-apply.clean.json"
               awk '/^\[/ {f=1} f {print}' "$out" > "$clean" || true
@@ -531,6 +543,7 @@ jobs:
                 "INSERT OR IGNORE INTO _applied_deltas (filename) VALUES ('$rel')"
               applied="$(printf '%s\n%s\n' "$applied" "$rel" | sort)"
               echo "APPLIED AND RECORDED: $rel (statements: $stmts, rows changed: $changed, rows written: $written)"
+              sleep 5
             else
               printf '%s\tFAILED\t\t\t\n' "$rel" >> "$REPORT_DIR/files.tsv"
               tail -n 30 "$err" > "$REPORT_DIR/error.txt" || true

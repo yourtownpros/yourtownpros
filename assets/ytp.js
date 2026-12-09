@@ -136,7 +136,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeAll(nul
 
 /* SHIP 1 (spec 2.2): window.YTPLoad, the one shared loader: a URL is fetched at most once per page; some indexes persist in sessionStorage under versioned keys. */
 window.YTPLoad = (function () {
-  var BUILD = "v534-20261207-ta-live";
+  var BUILD = "v538-20261209-ta-q";
   var cache = {}, pending = {};
   var SESS = { "/api/typeahead": "ytp-ta-", "/typeahead.json": "ytp-ta-",
     "/cities-index.json": "ytp-ci-",
@@ -211,7 +211,27 @@ function setupCombo(input,box){input.setAttribute("role","combobox");input.setAt
 setupCombo(f1,s1);setupCombo(f2,s2);
 function syncCombo(box,input,hi){var open=box.style.display==="block";input.setAttribute("aria-expanded",open?"true":"false");var links=box.querySelectorAll("a");for(var i=0;i<links.length;i++)links[i].setAttribute("aria-selected",i===hi?"true":"false");if(open&&hi>=0&&links[hi])input.setAttribute("aria-activedescendant",links[hi].id);else input.removeAttribute("aria-activedescendant")}
 function hideSug(box,input){box.style.display="none";syncCombo(box,input,-1)}
-function loadTA(cb){if(TA){cb();return}var fin=function(d){TA=d||{cats:[],towns:[],names:[],shared:{}};if(TA.names&&TA.names.length&&Array.isArray(TA.names[0]))TA.names=TA.names.map(function(a){return{n:a[0],u:a[1],t:a[2],vs:String(a[1]).split("/")[1],c:a[3],s:a[4],v:a[5],la:a[6],lo:a[7],cl:(a[8]&1)?1:0,f:(a[8]&2)?1:0}});cb()};window.YTPLoad.cb("/api/typeahead",function(d){if(d){fin(d)}else{window.YTPLoad.cb("/typeahead.json",fin)}})}
+function mapTaName(a){return{n:a[0],u:a[1],t:a[2],vs:String(a[1]).split("/")[1],c:a[3],s:a[4],v:a[5],la:a[6],lo:a[7],cl:(a[8]&1)?1:0,f:(a[8]&2)?1:0}}
+/* Query mode (Dec 9, 2026): /api/typeahead without parameters returns
+the slim catalog (cats, towns, shared) only; business matches are
+fetched per query (taFetchBiz) and ranked server-side with the same
+semantics nameParts implements locally. TA.names stays empty in
+server mode. If the endpoint errors, the static typeahead.json is
+loaded instead and the local path runs on it unchanged (legacy
+mode). The legacy load uses a plain fetch, not YTPLoad: YTPLoad maps
+both typeahead URLs to one sessionStorage key, so it could hand back
+the slim catalog for the static file's URL. */
+function loadTA(cb){if(TA){cb();return}var fin=function(d){TA=d||{cats:[],towns:[],names:[],shared:{}};TA.names=[];cb()};window.YTPLoad.cb("/api/typeahead",function(d){if(d){fin(d)}else{loadTALegacy(cb)}})}
+function loadTALegacy(cb){if(TA&&TA.names&&TA.names.length){cb();return}
+fetch("/typeahead.json").then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){if(d){TA=d;if(TA.names&&TA.names.length&&Array.isArray(TA.names[0]))TA.names=TA.names.map(mapTaName)}cb()}).catch(function(){cb()})}
+var taSeq=0,taTimer=null;
+function taFetchBiz(q,cb){var loc=activeLoc();
+var u="/api/typeahead?q="+encodeURIComponent(q);
+if(loc)u+="&hlat="+loc.lat+"&hlo="+loc.lng+"&hst="+encodeURIComponent(loc.state);
+var seq=++taSeq;
+fetch(u).then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){if(seq!==taSeq)return;
+if(!d||!d.hdr){cb(null);return}
+cb({local:(d.hdr.local||[]).map(mapTaName),remote:(d.hdr.remote||[]).map(mapTaName)})}).catch(function(){if(seq===taSeq)cb(null)})}
 function loadCT(cb){if(CT){cb();return}window.YTPLoad.cb("/cities-index.json",function(d){CT=d||[];cb()})}
 function loadCAT(cb){if(CAT){cb();return}window.YTPLoad.cb("/category-index.json",function(d){CAT=d||{};cb()})}
 function loadZIP65(cb){if(ZIPD){cb();return}window.YTPLoad.cb("/zip-index.json",function(d){ZIPD=d||{};cb()})}
@@ -362,6 +382,11 @@ var links=box.querySelectorAll("a");
 for(var i=0;i<links.length;i++){(function(a,it){a.addEventListener("click",function(ev){ev.preventDefault();fn(it)})})(links[i],items[i])}
 if(box===s1){s1Items=items;s1Fn=fn;hi57=-1}if(box===s2){s2Items=items;s2Fn=fn;hiW57=-1}syncCombo(box,input,-1)}
 function sugBiz(){var q=f1.value.trim().toLowerCase();q=nearMe57(q).q;if(q.length<1||!TA){hideSug(s1,f1);return}
+if(TA.names&&TA.names.length){sugBizShow(q,nameParts(q));return}
+if(taTimer)clearTimeout(taTimer);
+taTimer=setTimeout(function(){taFetchBiz(q,function(np){if(np){sugBizShow(q,np);return}
+loadTALegacy(function(){if(TA.names&&TA.names.length)sugBizShow(q,nameParts(q));else hideSug(s1,f1)})})},120)}
+function sugBizShow(q,np){
 var cm=catMatches(q),cats=[],keys=[],i;
 for(i=0;i<cm.length;i++)(cm[i].src==="k"?keys:cats).push(cm[i]);
 function catItem(c){return{vslug:c.slug,cat:true,label:c.label,go:"/"+c.slug+"/",html:"<strong>"+esc(c.label)+"</strong><span>Category</span>"}}
@@ -369,7 +394,6 @@ function bizItem(e){return{go:e.u,vslug:e.vs,name:e.n,html:"<strong>"+esc(e.n)+"
 /* Gemini Ship 2 order: local businesses first, then
 categories, then service keywords; out-of-area
 businesses only when no local business matches. */
-var np=nameParts(q);
 var items=np.local.map(bizItem);
 /* QA fix (Dec 7, 2026): with 8 or more business matches the
 category rows were sliced off the dropdown entirely, so the
@@ -387,9 +411,9 @@ records its what text in go(). Focusing the empty
 what box shows up to 3 recents, rendered synchronously
 from localStorage, plus up to 5 top trades for the
 active city ranked by review volume in the typeahead
-data itself. No new network call: the trades read the
-payload the focus handler already loads, and the
-dropdown re-renders when it arrives. Rows go through
+data itself. Since Dec 9, 2026 the trades come from the
+?top=1 query mode (server-aggregated from the same data);
+the dropdown re-renders when they arrive. Rows go through
 show(), so the F2 combobox state, keyboard navigation,
 Escape and click-outside dismissal are the same as
 typed suggestions. */
@@ -412,15 +436,27 @@ var agg=tradeAgg57(city)||tradeAgg57(null);if(!agg)return[];
 var bySlug={},i;
 for(i=0;i<TA.cats.length;i++)bySlug[TA.cats[i].slug]=TA.cats[i];
 return Object.keys(agg).sort(function(a,b){return agg[b]-agg[a]}).map(function(s){return bySlug[s]}).filter(Boolean).slice(0,5)}
-function showEmpty57(){var rec=recentsQ(),items=[],i;
+/* Query mode (Dec 9, 2026): the top-trades list comes from
+/api/typeahead?top=1, aggregated server-side with the same
+tradeAgg57/topTrades57 semantics; in legacy mode (static payload
+loaded) the local computation runs instead. Recents render
+synchronously either way and the dropdown re-renders when the
+trades arrive, the pattern this dropdown has always used. */
+var topCache57={};
+function fetchTop57(cb){if(TA&&TA.names&&TA.names.length){cb(topTrades57());return}
+var city=resolveCity()||savedCity57();
+var key=city?(city.city+"|"+city.state):"";
+if(topCache57[key]){cb(topCache57[key]);return}
+var u="/api/typeahead?top=1";if(city)u+="&city="+encodeURIComponent(city.city)+"&state="+encodeURIComponent(city.state);
+fetch(u).then(function(r){if(!r.ok)throw new Error("ta");return r.json()}).then(function(d){var tt=(d&&d.top)||[];topCache57[key]=tt;cb(tt)}).catch(function(){cb([])})}
+function showEmpty57(tt){var rec=recentsQ(),items=[],i;
 for(i=0;i<rec.length;i++)items.push({rec:rec[i],html:"<strong>"+esc(rec[i])+"</strong><span>Recent search</span>"});
-if(TA){var tt=topTrades57();
-for(i=0;i<tt.length;i++)items.push({vslug:tt[i].slug,cat:true,label:tt[i].label,go:"/"+tt[i].slug+"/",html:"<strong>"+esc(tt[i].label)+"</strong><span>Category</span>"})}
+if(tt){for(i=0;i<tt.length;i++)items.push({vslug:tt[i].slug,cat:true,label:tt[i].label,go:"/"+tt[i].slug+"/",html:"<strong>"+esc(tt[i].label)+"</strong><span>Category</span>"})}
 if(!items.length){hideSug(s1,f1);return}
 show(s1,items,function(it){if(it.rec){pickB=null;pickV=null;pickCat=false;f1.value=it.rec;hideSug(s1,f1);ensure(go);return}
 pickB=null;pickV=it.vslug||null;pickCat=true;f1.value=it.label||"";hideSug(s1,f1);ensure(go)})}
 function sugWhat(){if(f1.value.trim()){loadTA(sugBiz);return}
-showEmpty57();loadTA(showEmpty57)}
+showEmpty57(null);loadTA(function(){fetchTop57(showEmpty57)})}
 function cityMatches(q){var name=q,st="",ci=q.indexOf(",");
 if(ci>-1){name=q.slice(0,ci).trim();st=q.slice(ci+1).trim()}
 if(st){var so=stateOf65(st);if(so)st=so.abbr.toLowerCase()}

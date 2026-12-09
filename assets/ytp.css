@@ -1285,3 +1285,235 @@ a:focus-visible,button:focus-visible{outline:2px solid #0e7a5f;outline-offset:2p
   main.wrap{max-width:100%;padding:0}
   a{color:#000;text-decoration:none}
 }
+/* ==========================================================================
+   YourTownPros PREMIUM LOOK layer (append-only)
+   Append this file's contents to the END of assets/ytp.css. Every rule here
+   wins by source order and/or by scoped specificity against the live sheet.
+   No layout, width, or display properties of containers are redefined.
+   Palette reuses the live :root variables (--ytp-green #0E7A5F family).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. HOMEPAGE HEADER: frosted-glass bar over the hero photo.
+   The bar is .header-home .htop (the flex row holding brand + actions).
+   No solid box behind the brand: the brand sits directly on the glass.
+   -------------------------------------------------------------------------- */
+.header-home .htop {
+  background: rgba(10, 31, 24, 0.38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  box-shadow: 0 12px 34px rgba(6, 24, 17, 0.28);
+  padding: 10px 18px;
+  margin: 2px 2px 0;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header-home .htop { background: rgba(10, 31, 24, 0.78); }
+}
+.header-home .brand { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35); }
+
+/* Header text links on the photo: white, soft shadow, pill hover. */
+.header-home .fbbtn,
+.header-home .hwrite,
+.catnav-home .cnav-btn {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.38);
+}
+.header-home .fbbtn { border-radius: 999px; padding: 0 12px; }
+.header-home .fbbtn:hover { background: rgba(255, 255, 255, 0.16); text-decoration: none; }
+.header-home .hright a.hwrite { border-radius: 999px; padding: 10px 12px; }
+.header-home .hright a.hwrite:hover { background: rgba(255, 255, 255, 0.16); text-decoration: none; }
+.catnav-home .cnav-btn { border-radius: 999px; }
+.catnav-home .cnav-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* Account control on the photo: the live sheet paints .hsignin as a solid
+   ink rectangle (the "dark box"). On the home header it becomes glass. */
+.header-home .hsignin {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 999px;
+  padding: 0 16px;
+  color: #fff;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 18px rgba(6, 24, 17, 0.22);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+.header-home .hsignin:hover { background: rgba(255, 255, 255, 0.24); text-decoration: none; }
+/* Signed-in avatar initials: soft translucent circle instead of solid green. */
+.header-home #ytp-ubtn .uinit {
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(6, 24, 17, 0.25);
+}
+
+/* Header call-to-action on the photo (.hclaim, "Claim your business"):
+   white pill, dark green text, soft shadow. */
+.header-home .hright a.hclaim {
+  background: #fff;
+  color: var(--ytp-green-dark);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 999px;
+  padding: 0 20px;
+  box-shadow: 0 10px 24px rgba(6, 24, 17, 0.28);
+  text-shadow: none;
+}
+.header-home .hright a.hclaim:hover {
+  background: #f2f8f5;
+  box-shadow: 0 12px 28px rgba(6, 24, 17, 0.34);
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. HERO: tighter headline, softer deeper shadow, one floating search pill.
+   (.herocontent .hsub exists in the live sheet but no page fetched emits the
+   element; the rule below is dormant until markup appears. See REPORT.md.)
+   -------------------------------------------------------------------------- */
+.herocontent h1 {
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 22px rgba(4, 18, 12, 0.5), 0 1px 3px rgba(4, 18, 12, 0.35);
+}
+.herocontent .hsub { letter-spacing: -0.01em; text-shadow: 0 1px 12px rgba(4, 18, 12, 0.45); }
+
+.herocontent .hsearch {
+  border-radius: 999px;
+  padding: 5px;
+  box-shadow: 0 18px 44px rgba(8, 28, 20, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+.herocontent .hsearch .fld:first-child { border-right: 1px solid #e7ecea; }
+.herocontent .hsearch input[type="text"] {
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+}
+.herocontent .hsearch input[type="text"]:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(14, 122, 95, 0.4);
+}
+.herocontent .hsearch button {
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(14, 122, 95, 0.35);
+}
+.herocontent .hsearch button:hover { background: var(--ytp-green-dark); }
+@media (max-width: 767px) {
+  /* The live sheet stacks .hsearch into a column at this width; a full pill
+     would clip, so the container relaxes to a soft rounded card. */
+  .herocontent .hsearch { border-radius: 24px; }
+  .herocontent .hsearch .fld:first-child { border-right: 0; border-bottom: 1px solid #e7ecea; }
+}
+.lochint { border-radius: 12px; box-shadow: 0 10px 26px rgba(6, 24, 17, 0.3); }
+
+/* --------------------------------------------------------------------------
+   3. INNER-PAGE HEADER (.hdr57): stays light, loses its hard edges.
+   -------------------------------------------------------------------------- */
+.hdr57 { box-shadow: 0 1px 0 rgba(228, 224, 213, 0.7), 0 10px 28px rgba(18, 33, 46, 0.07); }
+/* Header search becomes a soft pill; fields go borderless inside it. */
+.hdr57 .hsearch57 {
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(18, 33, 46, 0.08);
+}
+.hdr57 .hsearch57 input[type="text"] { border: 0; background: transparent; border-radius: 999px; }
+.hdr57 .hsearch57 input[type="text"]:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(14, 122, 95, 0.35);
+}
+.hdr57 .hgo57 { border-radius: 0 999px 999px 0; }
+/* Account control on light: keep the ink fill, make it a soft pill. */
+.hdr57 .hsignin {
+  border-radius: 999px;
+  padding: 0 16px;
+  box-shadow: 0 6px 16px rgba(18, 33, 46, 0.18);
+}
+.hdr57 .hsignin:hover { box-shadow: 0 8px 20px rgba(18, 33, 46, 0.22); }
+.hdr57 #ytp-ubtn .uinit { box-shadow: 0 4px 12px rgba(14, 122, 95, 0.3); }
+/* Header call-to-action on light: green pill. */
+.hdr57 .hright a.hclaim {
+  border-radius: 999px;
+  padding: 0 20px;
+  box-shadow: 0 8px 20px rgba(14, 122, 95, 0.24);
+}
+.hdr57 .cnav-btn { border-radius: 999px; }
+.hdr57 .cnav-btn:hover { background: #eef5f1; }
+
+/* Generic static-page header (dark, sticky): soften the slab shadow and
+   give its call-to-action the same pill. Scoped rules above override this
+   on the home and .hdr57 headers. */
+header { box-shadow: 0 12px 32px rgba(18, 33, 46, 0.2); }
+
+/* --------------------------------------------------------------------------
+   4. COMPONENTS, SITEWIDE.
+   -------------------------------------------------------------------------- */
+/* Buttons: pill shape, soft shadows. */
+.btn, .btn-primary, .btn-secondary, .btn-dark, .btn-brand,
+.tel, .rtel, .claimbtn, .hclaim, .savebtn, .pillbtn, .telbtn57, .sortbtn {
+  border-radius: 999px;
+}
+.btn-primary, .btn-brand, .claimbtn {
+  box-shadow: 0 8px 20px rgba(14, 122, 95, 0.22);
+}
+.btn-primary:hover, .btn-brand:hover, .claimbtn:hover {
+  box-shadow: 0 10px 24px rgba(14, 122, 95, 0.28);
+}
+.btn-secondary, .btn-dark, .savebtn, .pillbtn, .telbtn57, .sortbtn {
+  box-shadow: 0 4px 14px rgba(10, 30, 22, 0.1);
+}
+.hclaim { box-shadow: 0 8px 20px rgba(14, 122, 95, 0.22); }
+
+/* Cards: 16px radius, hairline border, soft shadow, gentle hover lift. */
+.card, .bizcard, .bizcard57, .result-card, .sponcard, .partnercard,
+.railcard, .photocard, .recent-card73, .method-card {
+  border-radius: 16px;
+  border-color: rgba(18, 33, 46, 0.09);
+  box-shadow: 0 6px 24px rgba(10, 30, 22, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.card:hover, .bizcard:hover, .bizcard57:hover, .result-card:hover,
+.sponcard:hover, .partnercard:hover, .railcard:hover, .photocard:hover,
+.recent-card73:hover, .method-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(10, 30, 22, 0.13);
+}
+.result-card img, .pcard img { border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .bizcard, .bizcard57, .result-card, .sponcard, .partnercard,
+  .railcard, .photocard, .recent-card73, .method-card { transition: none; }
+  .card:hover, .bizcard:hover, .bizcard57:hover, .result-card:hover,
+  .sponcard:hover, .partnercard:hover, .railcard:hover, .photocard:hover,
+  .recent-card73:hover, .method-card:hover { transform: none; }
+}
+
+/* Filter bar and filter pills: softer edges. */
+.filterbar {
+  border-radius: 16px;
+  border-color: rgba(18, 33, 46, 0.09);
+  box-shadow: 0 6px 24px rgba(10, 30, 22, 0.07);
+}
+.fbtn, .chip, .sortbtn { border-color: var(--ytp-chip-border); }
+.fbtn { box-shadow: 0 2px 8px rgba(10, 30, 22, 0.05); }
+.fbtn:hover, .chip:hover { border-color: var(--ytp-green); }
+
+/* Dropdown menus (For Business, account, category panels): softer cards. */
+.fbdrop, .udrop, .cnav-drop {
+  border-radius: 16px;
+  border-color: rgba(18, 33, 46, 0.08);
+  box-shadow: 0 18px 44px rgba(10, 30, 22, 0.16);
+}
+.fbdrop a, .udrop a, .udrop button { border-radius: 10px; }
+
+/* Form inputs: 12px radius and a soft focus ring (search fields above keep
+   their own inset ring via higher-specificity scoped rules). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select, textarea {
+  border-radius: 12px;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  box-shadow: 0 0 0 3px rgba(14, 122, 95, 0.18);
+}
+
+/* Brand chip removal: the live sheet (min-width:1200px) paints .brand with its
+   own dark chip inside the glass bar. Kill the chip; the logo sits on the glass. */
+@media (min-width: 1200px) {
+  .header-home .brand { background: transparent; border-radius: 0; box-shadow: none; }
+}

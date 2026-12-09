@@ -7,6 +7,12 @@
 <style>
 .vend-wrap{max-width:1060px;margin:0 auto;padding:0 18px 40px}
 .vend-fine{font-size:12px;color:#5a6672;margin-top:8px}
+.ferr{display:none;color:#a33;font-size:13px;margin:2px 0 6px}
+.ferr.on{display:block}
+.errsum{display:none;background:#fdf0f0;border:1px solid #d99;border-radius:8px;padding:10px 14px;margin:0 0 12px;color:#7a1f1f;font-size:14px}
+.errsum.on{display:block}
+.errsum ul{margin:6px 0 0;padding-left:18px}
+.vend-match input.fbad,.vend-match select.fbad,.vend-match textarea.fbad{border-color:#a33;outline:1px solid #a33}
 .vend-match{background:#e8f3ee;border:1px solid #bcd8cb;border-radius:12px;padding:20px 22px;margin:22px 0}
 .vend-match h2{margin:0 0 6px;font-size:20px}
 .vend-match label{display:block;font-size:13px;font-weight:700;margin:12px 0 3px}
@@ -21,6 +27,12 @@
 <main class="wrap" id="main"><style>
 .vend-wrap{max-width:1060px;margin:0 auto;padding:0 18px 40px}
 .vend-fine{font-size:12px;color:#5a6672;margin-top:8px}
+.ferr{display:none;color:#a33;font-size:13px;margin:2px 0 6px}
+.ferr.on{display:block}
+.errsum{display:none;background:#fdf0f0;border:1px solid #d99;border-radius:8px;padding:10px 14px;margin:0 0 12px;color:#7a1f1f;font-size:14px}
+.errsum.on{display:block}
+.errsum ul{margin:6px 0 0;padding-left:18px}
+.vend-match input.fbad,.vend-match select.fbad,.vend-match textarea.fbad{border-color:#a33;outline:1px solid #a33}
 .vend-match{background:#e8f3ee;border:1px solid #bcd8cb;border-radius:12px;padding:20px 22px;margin:22px 0}
 .vend-match h2{margin:0 0 6px;font-size:20px}
 .vend-match label{display:block;font-size:13px;font-weight:700;margin:12px 0 3px}
@@ -49,6 +61,7 @@
 <form id="ytp-vending-form" class="vend-match" novalidate>
 <h2>Your placement application</h2>
 <p class="vend-fine" style="margin-top:0">Your business comes from your claimed listing. If anything looks wrong, fix it on your listing first, then come back.</p>
+<div class="errsum" id="ytp-vending-errsum" role="alert"></div>
 
 <label for="v-bizsel">Your claimed business</label>
 <select id="v-bizsel" name="business_pick"></select>
@@ -68,19 +81,21 @@
 <label class="check"><input type="checkbox" name="machine_types" value="photo-booth"> Photo booth</label>
 <label class="check"><input type="checkbox" name="machine_types" value="ice-water"> Ice and water machines</label>
 <label class="check"><input type="checkbox" name="machine_types" value="other"> Something else (tell us below)</label>
+<p class="ferr" id="err-types" role="alert"></p>
 <p class="vend-fine">ATM placement is not part of this program.</p>
 </fieldset>
 
 <label for="v-space">The spot you have in mind</label>
 <textarea id="v-space" name="space_notes" rows="3" placeholder="Where the machine would go, and roughly how much floor space it can take (for example: by the front door, about 4 feet wide)"></textarea>
 <label for="v-power">Power at the spot</label>
-<select id="v-power" name="power_available">
+<select id="v-power" name="power_available" aria-describedby="err-power">
 <option value="">Choose one</option>
 <option value="outlet-at-spot">There is a working outlet right at the spot</option>
 <option value="outlet-nearby">There is an outlet nearby in the same room</option>
 <option value="no-outlet">No outlet near the spot</option>
 <option value="not-sure">Not sure</option>
 </select>
+<p class="ferr" id="err-power" role="alert"></p>
 <label for="v-photo">Photo of the spot and the outlet</label>
 <input id="v-photo" name="spot_photo" type="file" accept="image/*">
 <p class="vend-fine">One phone photo is enough. It saves the operator a wasted trip.</p>
@@ -96,7 +111,7 @@
 
 <fieldset><legend>People at your business</legend>
 <label for="v-band">About how many people come through on a typical day?</label>
-<select id="v-band" name="people_per_day_band">
+<select id="v-band" name="people_per_day_band" aria-describedby="err-band">
 <option value="">Choose one</option>
 <option value="under-25">Under 25</option>
 <option value="25-75">25 to 75</option>
@@ -104,14 +119,16 @@
 <option value="200-500">200 to 500</option>
 <option value="over-500">Over 500</option>
 </select>
+<p class="ferr" id="err-band" role="alert"></p>
 <label for="v-dwell">How long do people typically stay?</label>
-<select id="v-dwell" name="dwell_time">
+<select id="v-dwell" name="dwell_time" aria-describedby="err-dwell">
 <option value="">Choose one</option>
 <option value="in-and-out">In and out, a few minutes</option>
 <option value="15-45">About 15 to 45 minutes</option>
 <option value="45-120">About 45 minutes to 2 hours</option>
 <option value="over-120">Over 2 hours (waiting rooms, appointments, shifts)</option>
 </select>
+<p class="ferr" id="err-dwell" role="alert"></p>
 </fieldset>
 
 <fieldset><legend>What is already there</legend>
@@ -123,15 +140,20 @@
 
 <fieldset><legend>Who should the operator contact?</legend>
 <label for="v-name">Contact name</label>
-<input id="v-name" name="contact_name" type="text" autocomplete="name">
+<input id="v-name" name="contact_name" type="text" autocomplete="name" aria-describedby="err-name">
+<p class="ferr" id="err-name" role="alert"></p>
 <label for="v-email">Contact email</label>
-<input id="v-email" name="contact_email" type="email" autocomplete="email">
+<input id="v-email" name="contact_email" type="email" autocomplete="email" aria-describedby="err-email">
+<p class="ferr" id="err-email" role="alert"></p>
 <label for="v-phone">Contact phone</label>
-<input id="v-phone" name="contact_phone" type="tel" autocomplete="tel">
+<input id="v-phone" name="contact_phone" type="tel" autocomplete="tel" aria-describedby="err-phone">
+<p class="ferr" id="err-phone" role="alert"></p>
 </fieldset>
 
 <label class="check"><input type="checkbox" id="v-authority" name="authority_attested" value="yes"> I am the business owner or authorized manager, and my lease permits vending machines.</label>
+<p class="ferr" id="err-authority" role="alert"></p>
 <label class="check"><input type="checkbox" id="v-age" name="age_confirmed" value="yes"> I am 18 or older.</label>
+<p class="ferr" id="err-age" role="alert"></p>
 
 <p><strong>Before you send:</strong> your application goes to YourTownPros first. We share it with one vending operator at a time so they can contact you about a placement. Your application is never published, and your business does not become a listing in any vending category.</p>
 <p class="vend-fine">YourTownPros is an introduction and directory service only and is not a party to any placement contract. It does not own, stock, or insure machines, and makes no guarantee of sales volume or revenue. Placement terms, servicing, product safety, and disputes are between you and the operator.</p>
@@ -140,7 +162,7 @@
 <div class="cf-turnstile" data-sitekey="0x4AAAAAAGEaoSJo66KaSUsy"></div>
 <button type="submit" class="btn btn-primary" id="ytp-vending-submit" disabled>Send application</button>
 <p class="vend-fine">Free for businesses, always. Sending an application does not commit you to a placement.</p>
-<p class="vend-fine" id="ytp-vending-error" style="color:#a33"></p>
+<p class="vend-fine" id="ytp-vending-error" style="color:#a33" role="alert"></p>
 </form>
 <p>After you send: your <a href="/business/vending/">vending page</a> shows a simple status (received, in progress, connected). We will be in touch when an operator is introduced.</p>
 </div>
@@ -188,6 +210,45 @@ window.ytpOnReady(function(A){
   });
 });
 if(sel)sel.addEventListener("change",setBiz);
+/* Vending form validation feedback (Dec 9, 2026, Senior-QA F5):
+the claim form's standard, applied here. Every problem gets an
+inline note next to its field (role=alert), an aria-invalid mark, a
+summary at the top of the form, and a scroll plus focus to the
+first problem. Before this build the only feedback was one line
+under the submit button, the checks stopped at the first problem,
+and the contact email got no format check at all. The messages
+below are all static strings, so the summary can list them
+without escaping; server field errors keep going through
+showErr (textContent) exactly as before. */
+function ferr(id,msg){var e=$(id);if(e){e.textContent=msg||"";if(msg){e.classList.add("on")}else{e.classList.remove("on")}}}
+function setBad(el,bad){if(!el)return;if(bad){el.classList.add("fbad");el.setAttribute("aria-invalid","true")}else{el.classList.remove("fbad");el.removeAttribute("aria-invalid")}}
+function showVendErrors(errs){
+  ferr("err-types",errs.types);ferr("err-power",errs.power);ferr("err-band",errs.band);ferr("err-dwell",errs.dwell);
+  ferr("err-name",errs.name);ferr("err-email",errs.email);ferr("err-phone",errs.phone);
+  ferr("err-authority",errs.authority);ferr("err-age",errs.age);
+  var firstType=form?form.querySelector("input[name='machine_types']"):null;
+  setBad(firstType,!!errs.types);setBad($("v-power"),!!errs.power);setBad($("v-band"),!!errs.band);setBad($("v-dwell"),!!errs.dwell);
+  setBad($("v-name"),!!errs.name);setBad($("v-email"),!!errs.email);setBad($("v-phone"),!!errs.phone);
+  setBad($("v-authority"),!!errs.authority);setBad($("v-age"),!!errs.age);
+  var order=["types","power","band","dwell","name","email","phone","authority","age"],items=[],first="";
+  for(var i=0;i<order.length;i++){var k=order[i];if(errs[k]){items.push(errs[k]);if(!first)first=k}}
+  var b=$("ytp-vending-errsum");
+  if(b){if(items.length){b.innerHTML="<strong>Please fix the following:</strong><ul><li>"+items.join("</li><li>")+"</li></ul>";b.classList.add("on")}else{b.innerHTML="";b.classList.remove("on")}}
+  if(!first)return 0;
+  var t=null;
+  if(first==="types")t=firstType;else if(first==="power")t=$("v-power");else if(first==="band")t=$("v-band");else if(first==="dwell")t=$("v-dwell");
+  else if(first==="name")t=$("v-name");else if(first==="email")t=$("v-email");else if(first==="phone")t=$("v-phone");
+  else if(first==="authority")t=$("v-authority");else if(first==="age")t=$("v-age");
+  if(t){if(t.scrollIntoView)t.scrollIntoView({block:"center"});if(t.focus){try{t.focus({preventScroll:true})}catch(e){t.focus()}}}
+  return items.length;
+}
+function clearVendErr(ev){
+  var t=ev.target;if(!t)return;
+  var map={"v-power":"err-power","v-band":"err-band","v-dwell":"err-dwell","v-name":"err-name","v-email":"err-email","v-phone":"err-phone","v-authority":"err-authority","v-age":"err-age"};
+  if(t.name==="machine_types"){ferr("err-types","");setBad(form?form.querySelector("input[name='machine_types']"):null,false);return}
+  if(map[t.id]){ferr(map[t.id],"");setBad(t,false)}
+}
+if(form){form.addEventListener("input",clearVendErr);form.addEventListener("change",clearVendErr)}
 if(form)form.addEventListener("submit",function(ev){
   ev.preventDefault();
   showErr("");
@@ -196,13 +257,19 @@ if(form)form.addEventListener("submit",function(ev){
   function val(id){var n=$(id);return n?n.value.trim():""}
   function chk(name){var n=form.querySelector("input[name='"+name+"']");return !!(n&&n.checked)}
   if(!claims.length){showErr("Your claimed business did not load. Reload the page and try again.");return}
-  if(!types.length){showErr("Pick at least one machine type you are open to.");return}
-  if(!val("v-power")){showErr("Choose the power option that fits the spot.");return}
-  if(!val("v-band")){showErr("Choose about how many people come through on a typical day.");return}
-  if(!val("v-dwell")){showErr("Choose how long people typically stay.");return}
-  if(!val("v-name")||!val("v-email")||!val("v-phone")){showErr("Add the contact name, email, and phone so an operator can reach you.");return}
-  if(!$("v-authority").checked){showErr("Confirm that you are the owner or authorized manager and your lease permits vending machines.");return}
-  if(!$("v-age").checked){showErr("Please confirm that you are 18 or older.");return}
+  var errs={};
+  if(!types.length)errs.types="Pick at least one machine type you are open to.";
+  if(!val("v-power"))errs.power="Choose the power option that fits the spot.";
+  if(!val("v-band"))errs.band="Choose about how many people come through on a typical day.";
+  if(!val("v-dwell"))errs.dwell="Choose how long people typically stay.";
+  if(!val("v-name"))errs.name="Add the contact name so an operator can reach you.";
+  var emv=val("v-email");
+  if(!emv)errs.email="Add the contact email so an operator can reach you.";
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emv))errs.email="That email address does not look complete. Check it and try again.";
+  if(!val("v-phone"))errs.phone="Add the contact phone so an operator can reach you.";
+  if(!$("v-authority").checked)errs.authority="Confirm that you are the owner or authorized manager and your lease permits vending machines.";
+  if(!$("v-age").checked)errs.age="Please confirm that you are 18 or older.";
+  if(showVendErrors(errs))return;
   if(sub)sub.disabled=true;
   window.ytpOnReady(function(A){
     if(!A||!A.sb||!A.user){if(sub)sub.disabled=false;showErr("Sign in to send your application, then try again.");return}

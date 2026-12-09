@@ -99,12 +99,12 @@
 <h3>Request an update</h3>
 <p class="listed">Owners request changes here; we review every change before it goes live, so your listing stays accurate and in the right hands.</p>
 <form class="acctform" id="biz-cr-form">
-<label>What needs updating?</label>
-<select class="cr-field"><option value="hours">Hours</option><option value="phone">Phone</option><option value="description">Description</option><option value="services">Services</option><option value="website">Website</option></select>
-<label>Current value</label>
-<input type="text" class="cr-current">
-<label>Requested value</label>
-<input type="text" class="cr-requested" required>
+<label for="biz-cr-field">What needs updating?</label>
+<select class="cr-field" id="biz-cr-field"><option value="hours">Hours</option><option value="phone">Phone</option><option value="description">Description</option><option value="services">Services</option><option value="website">Website</option></select>
+<label for="biz-cr-current">Current value</label>
+<input type="text" class="cr-current" id="biz-cr-current">
+<label for="biz-cr-requested">Requested value</label>
+<input type="text" class="cr-requested" id="biz-cr-requested" required>
 <button type="submit">Request update</button>
 <p class="listed cr-msg"></p>
 </form>
@@ -128,9 +128,9 @@
 <div class="card">
 <h3>Add a photo</h3>
 <form class="acctform" id="biz-photo-form">
-<label>Photo (an image file, up to 10 MB)</label>
+<label for="biz-photo-file">Photo (an image file, up to 10 MB)</label>
 <input type="file" id="biz-photo-file" accept="image/*">
-<label>Caption (optional)</label>
+<label for="biz-photo-caption">Caption (optional)</label>
 <input type="text" id="biz-photo-caption" maxlength="140" placeholder="What does this photo show?">
 <button type="submit">Send photo for review</button>
 <p class="listed photo-msg"></p>
@@ -144,7 +144,7 @@
 <p class="listed">One logo, shown beside your business name on your listing and on results cards once we approve it. A wide logo on a plain or transparent background reads best. Your logo never replaces your photos.</p>
 <div id="biz-logo-current"></div>
 <form class="acctform" id="biz-logo-form">
-<label>Logo (an image file, up to 10 MB)</label>
+<label for="biz-logo-file">Logo (an image file, up to 10 MB)</label>
 <input type="file" id="biz-logo-file" accept="image/*">
 <button type="submit">Send logo for review</button>
 <p class="listed logo-msg"></p>
@@ -844,7 +844,7 @@ if(!A.user){msgBox.innerHTML='<p class="listed">Sign in to see customer messages
 var names={};
 function renderThread(t){
 var wrap=document.createElement("div");wrap.className="card";
-wrap.innerHTML='<h3>'+esc(names[t.business_slug]||t.business_slug)+'</h3><div class="msglist"><p class="listed">Loading...</p></div><form class="acctform msgform"><label>Your reply</label><textarea rows="3" maxlength="2000" required></textarea><button type="submit">Send reply</button><p class="listed msgnote"></p></form>';
+wrap.innerHTML='<h3>'+esc(names[t.business_slug]||t.business_slug)+'</h3><div class="msglist"><p class="listed">Loading...</p></div><form class="acctform msgform"><label for="reply-'+t.business_slug+'">Your reply</label><textarea id="reply-'+t.business_slug+'" rows="3" maxlength="2000" required></textarea><button type="submit">Send reply</button><p class="listed msgnote"></p></form>';
 msgBox.appendChild(wrap);
 var list=wrap.querySelector(".msglist");
 function loadMsgs(){
@@ -909,7 +909,7 @@ var rows=(r&&r.data)?r.data:[];
 var h="";
 if(rows.length){h='<ul class="liclist56">'+rows.map(function(x){return '<li><strong>'+esc(x.license_number)+'</strong>'+(x.license_type?' \u00b7 '+esc(x.license_type):"")+' \u00b7 '+esc(x.status)+'</li>'}).join("")+'</ul>'}
 else{h='<p class="listed">No license filed for this business yet.</p>'}
-h+='<form class="acctform" id="biz-lic-form56"><label>License number</label><input type="text" id="biz-lic-num56" maxlength="40" required><label>License type (optional)</label><input type="text" id="biz-lic-type56" maxlength="60" placeholder="For example: Master plumber"><button type="submit">File license for review</button><p class="listed" id="biz-lic-msg56"></p></form>';
+h+='<form class="acctform" id="biz-lic-form56"><label for="biz-lic-num56">License number</label><input type="text" id="biz-lic-num56" maxlength="40" required><label for="biz-lic-type56">License type (optional)</label><input type="text" id="biz-lic-type56" maxlength="60" placeholder="For example: Master plumber"><button type="submit">File license for review</button><p class="listed" id="biz-lic-msg56"></p></form>';
 box.innerHTML=h;
 var form=document.getElementById("biz-lic-form56");
 form.addEventListener("submit",function(ev){ev.preventDefault();

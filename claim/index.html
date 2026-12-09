@@ -241,7 +241,8 @@ for(var i=0;i<radios.length;i++){if(radios[i].checked)method=radios[i].value}
 var errs={};
 if(!chosen)errs.pick="Pick your business from the list first, so we know which listing you are claiming.";
 if(!$("claim-name").value.trim())errs.name="Enter your name.";
-if(!$("claim-phone").value.trim())errs.phone="Enter your phone number.";
+var phv=$("claim-phone").value.trim(),phd=phv.replace(/\D/g,"");
+if(!phv)errs.phone="Enter your phone number.";else if(phd.length<7||phd.length>15)errs.phone="That phone number does not look complete. Check it and try again.";
 var emv=$("claim-email").value.trim();
 if(!emv)errs.email="Enter your email address.";else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emv))errs.email="That email address does not look complete. Check it and try again.";
 var ow=form.querySelector("input[name='owns_or_manages']");if(ow&&!ow.checked)errs.owns="Check the box to confirm you own or manage this business.";

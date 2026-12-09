@@ -137,7 +137,20 @@ const titleCase = (s) => String(s).split(" ").map((w) => (w ? w.charAt(0).toUppe
 const unesc = (s) => String(s ?? "").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"')
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const fmtRating = (r) => Number(r).toFixed(1); // hero stars always print one decimal
-const fmtRatingCard = (r) => String(Number(r)); // rail cards print 5, not 5.0
+// Ratings round to one decimal at every emission point (Dec 9, 2026,
+// Senior-QA F4): multi-source averages arrive over-precise (a stored
+// 4.0666666666667) and used to leak verbatim into the search API, the
+// listing hero line, the About text and the rail cards.
+const roundRating = (r) => (r == null || !isFinite(Number(r)) ? null : Math.round(Number(r) * 10) / 10);
+const fmtRatingCard = (r) => String(roundRating(r)); // rail cards print 5, not 5.0
+// The stored rating_text wins over the computed value at the call
+// sites, so it is rounded on the way out too; a non-numeric stored
+// string passes through untouched.
+const fmtRatingText = (row) => {
+  const t = row.rating_text;
+  if (t != null && String(t).trim() !== "" && isFinite(Number(t))) return String(roundRating(Number(t)));
+  return t || fmtRatingCard(row.rating);
+};
 // Five-glyph star display rounded to the nearest half: 4.2 prints four full
 // and one empty, 4.5 four full and one half, 4.8 five full.
 const stars = (r) => {
@@ -321,7 +334,7 @@ function srcSuppressed(x) {
 function factsParagraph(l, t, st, ap) {
   const parts = [`${esc(l.name)} is ${art(t.phrase)} ${esc(t.phrase)} business in ${esc(l.city)}, ${esc(st.name)}.`];
   if (l.rating != null && l.review_count != null && !srcSuppressed(l))
-    parts.push(`It holds a ${esc(l.rating_text || fmtRatingCard(l.rating))}-star ` +
+    parts.push(`It holds a ${esc(fmtRatingText(l))}-star ` +
       `${esc(l.rating_source || "Google")} rating from ${fmtInt(l.review_count)} ${revWord(l.review_count)}.`);
   const phr = ap.attrs.map((a) => ATTR_PHRASE[a]);
   if (phr.length && ap.since) {
@@ -419,6 +432,11 @@ function head(l, t, st) {
   const title = l.page_title || (l.rating != null ? base : `${base}: Phone Number | YourTownPros`);
   const ogTitle = l.og_title || (l.rating != null ? base : `${base}: Phone Number`);
   let desc = l.meta_desc;
+  // Stored descriptions baked before the rounding rule can carry an
+  // over-precise rating ("4.066667-star"); round that one construction
+  // on the way out (Senior-QA F4). A data delta on meta_desc is the
+  // durable repair; this keeps the emitted surface correct meanwhile.
+  if (desc) desc = desc.replace(/(\d+\.\d{2,})(?=-star)/g, (s) => Number(s).toFixed(1));
   if (!desc) {
     desc = `${l.name} is ${art(t.singular)} ${t.singular} in ${l.city}, ${st.name}.`;
     if (l.rating != null && l.review_count != null && !srcSuppressed(l)) {
@@ -479,8 +497,8 @@ function h1block(l, t) {
   const src = `${esc(l.rating_source || "Google")} rating`;
   const birdeyeRow = srcSuppressed(l);
   let s = `<h1>${esc(l.name)}</h1><span class="pill">${esc(t.label)}</span><span class="pill">${esc(l.city)}, ${l.state}</span>`;
-  if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} · ${Number(l.review_count).toLocaleString("en-US")} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
-  else if (!birdeyeRow && l.rating != null) s += `<p class="stars">${stars(l.rating)} ${l.rating_text || fmtRatingCard(l.rating)} <span class="gsrc">${src}</span></p>`;
+  if (!birdeyeRow && l.rating != null && l.review_count != null) s += `<p class="stars">${stars(l.rating)} ${fmtRatingText(l)} · ${Number(l.review_count).toLocaleString("en-US")} ${revWord(l.review_count)} <span class="gsrc">${src}</span></p>`;
+  else if (!birdeyeRow && l.rating != null) s += `<p class="stars">${stars(l.rating)} ${fmtRatingText(l)} <span class="gsrc">${src}</span></p>`;
   // Item 52: badges render only from fields this listing's own
   // record holds (attrs_json; a since year when the row carries
   // one). Claimed renders at runtime through the claim script,
@@ -794,8 +812,8 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
     let c = `<div class="card"><h3><a href="/${x.path}/">${esc(x.name)}</a></h3>`;
     const xsrc = `${esc(x.rating_source || "Google")} rating`;
     const xBirdeye = srcSuppressed(x);
-    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
-    else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${x.rating_text || fmtRatingCard(x.rating)} <span class="gsrc">${xsrc}</span></div>`;
+    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
+    else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} <span class="gsrc">${xsrc}</span></div>`;
     c += `<div class="listed">Listed in ${esc(x.city)}</div>`;
     if (x.address) c += `<div class="meta">${esc(x.address)}</div>`;
     else c += `<div class="meta">${esc(x.city)}, ${x.state}</div>`;
@@ -986,7 +1004,7 @@ function likeEscape(s) {
   return String(s).replace(/[\\%_]/g, (c) => "\\" + c);
 }
 
-async function searchNameRows(db, q) {
+async function searchNameRows(db, q, limit) {
   const like = "%" + likeEscape(q) + "%";
   const pre = likeEscape(q) + "%";
   const res = await db.prepare(
@@ -995,15 +1013,15 @@ async function searchNameRows(db, q) {
     "WHERE l.name LIKE ? ESCAPE '\\' AND COALESCE(l.dnc, 0) = 0 " +
     "AND COALESCE(l.publish_state, '') != 'hold' " +
     "ORDER BY (l.name LIKE ? ESCAPE '\\') DESC, " +
-    "(l.review_count IS NULL) ASC, l.review_count DESC LIMIT 12"
-  ).bind(like, pre).all();
+    "(l.review_count IS NULL) ASC, l.review_count DESC LIMIT ?"
+  ).bind(like, pre, limit).all();
   const holds = await leadHold(db);
   return (res.results || [])
     .filter((r) => !holds.has(r.path))
     .map((r) => {
       const supp = srcSuppressed(r);
       return { n: r.name, u: "/" + r.path + "/", t: r.tlabel, c: r.city, s: r.state,
-        ph: r.phone || "", r: supp ? null : r.rating,
+        ph: r.phone || "", r: supp ? null : roundRating(r.rating),
         v: supp ? null : r.review_count, rs: supp ? null : (r.rating_source || "Google") };
     });
 }
@@ -1042,7 +1060,7 @@ async function searchRadiusRows(db, slug, clat, clng, townCitySlug) {
         phone: r.phone || "",
         lat: r.lat != null ? r.lat : null, lng: r.lng != null ? r.lng : null,
         pin: r.lat != null, effLat: effLat, effLng: effLng,
-        rating: supp ? null : r.rating, reviews: supp ? null : r.review_count,
+        rating: supp ? null : roundRating(r.rating), reviews: supp ? null : r.review_count,
         rsrc: supp ? null : (r.rating_source || "Google"),
         hours: !!(r.hours_json && r.hours_json !== "[]" && r.hours_json !== "null"),
         claimed: false, web: !!r.website, attrs: attrs,
@@ -1083,6 +1101,16 @@ async function handleSearchApi(request, env, ctx, url) {
   if (mode !== "name" && mode !== "radius") {
     return searchJsonResponse({ error: "bad_mode" }, 400);
   }
+  // Name mode (Dec 9, 2026, Senior-QA F2): a query longer than any
+  // name in the data can never substring-match, so an overlong q
+  // takes the same clean empty 200 as a gibberish query, before the
+  // cache key or D1 see it. (At 3,000 chars the request died past
+  // this point and the router answered 500 search_unavailable.)
+  const nameQ = mode === "name" ? (sp.get("q") || "").trim() : "";
+  if (mode === "name" && nameQ.length > 200) {
+    return searchJsonResponse(
+      { mode: mode, results: [], dataset_version: await datasetVersion(env.DB) }, 200);
+  }
   const cache = defaultCache();
   let key = null;
   if (cache) {
@@ -1095,8 +1123,13 @@ async function handleSearchApi(request, env, ctx, url) {
   }
   let payload;
   if (mode === "name") {
-    const q = (sp.get("q") || "").trim();
-    payload = { mode: mode, results: q.length < 2 ? [] : await searchNameRows(env.DB, q) };
+    // Senior-QA F3: honor limit (clamped 1..50). The default is the
+    // max because the /search/ page sends no limit and renders every
+    // result it gets, so the old silent LIMIT 12 truncated real
+    // result sets for users, not just for API consumers.
+    const limRaw = parseInt(sp.get("limit"), 10);
+    const lim = isFinite(limRaw) ? Math.min(50, Math.max(1, limRaw)) : 50;
+    payload = { mode: mode, results: nameQ.length < 2 ? [] : await searchNameRows(env.DB, nameQ, lim) };
   } else {
     const slug = (sp.get("v") || "").trim();
     const lat = parseFloat(sp.get("lat"));

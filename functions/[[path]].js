@@ -261,6 +261,19 @@ export async function onRequest(context) {
     return env.ASSETS.fetch(request);
   }
 
+  // Malformed segments (Dec 9, 2026, Senior-QA F1): every slug this
+  // site serves (trade, state, city, listing, subcategory) is drawn
+  // from [a-z0-9-]. A segment outside that alphabet (percent-encoded,
+  // non-ASCII, uppercase) can never match a D1 row, but the shape
+  // checks below still hand it to the render core, whose
+  // static-origin passthrough loops on this shape and the edge
+  // answers 503. Serve the static outcome directly instead, the
+  // same result /%20/ already gets outside a vertical prefix.
+  const hasMalformedSegment = segments.some((s) => !/^[a-z0-9-]+$/.test(s));
+  if (isGet && segments.length > 0 && hasMalformedSegment) {
+    return env.ASSETS.fetch(request);
+  }
+
   const isCategoryShape =
     isGet && segments.length === 3 && VERTICALS.has(segments[0]);
   const isSubcategoryShape =

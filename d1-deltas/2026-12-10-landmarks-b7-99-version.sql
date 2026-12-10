@@ -1,1 +1,2 @@
-INSERT INTO meta (key, value) VALUES ('dataset_version', '20261210T213229Z') ON CONFLICT (key) DO UPDATE SET value = excluded.value;
+-- No-op replacement (Charles, Dec 10 2026): superseded by the b7b version bump.
+SELECT 1;

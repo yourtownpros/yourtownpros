@@ -248,7 +248,11 @@ export async function onRequest(context) {
     isGet &&
     (joinedPath === "cleaners-laundry" ||
       joinedPath === "how-it-works" ||
-      joinedPath === "business/dashboard");
+      joinedPath === "business/dashboard" ||
+      // Sweep fix P-1 (2026-12-09): /business/vending/ has no page of its
+      // own; the redirects table sends it to the vending apply page, the
+      // same target the business dashboard's Grow section links to.
+      joinedPath === "business/vending");
   if (isRedirectOnlyPath) {
     try {
       const rendered = await renderer.fetch(request, env, context);

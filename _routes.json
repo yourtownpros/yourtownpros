@@ -2,6 +2,7 @@
   "version": 1,
   "include": [
     "/api/*",
+    "/statues-and-landmarks/*",
     "/a*",
     "/b*",
     "/c*",

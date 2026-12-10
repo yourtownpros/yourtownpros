@@ -145,6 +145,7 @@ const VERTICALS = new Set([
   "septic",
   "smoke-shops",
   "spas",
+  "statues-and-landmarks",
   "steakhouses",
   "tanning",
   "tattoo",

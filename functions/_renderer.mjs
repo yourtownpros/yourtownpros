@@ -785,11 +785,17 @@ function jsonld(l, t) {
   if (sp.zip) addr.postalCode = sp.zip;
   o.address = addr;
   if (l.website && l.show_website_link) o.sameAs = [l.website];
-  // Refresh 2026-11-14: the static build appends geo (only where the page
-  // carries a verified pin, which is exactly pin_source "pin") and then
+  // Refresh 2026-11-14: the static build appends geo and then
   // openingHoursSpecification (only from recorded hours that parse as a
   // full week), in this order, after the generator's own members.
-  if (l.pin_source === "pin" && l.lat != null && l.lng != null)
+  // QA remainder 2026-12-09 (items 94/105): geo is emitted whenever the
+  // listing row itself carries numeric coordinates, not only for
+  // pin_source "pin" rows. The page's own map renders those same
+  // coordinates for every row that has them (pin mode for verified pins,
+  // city mode otherwise), so the JSON-LD now matches the page. Rows whose
+  // coordinates live only on the towns row still emit no geo: those are
+  // the town's fields, not the listing's.
+  if (typeof l.lat === "number" && typeof l.lng === "number")
     o.geo = { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng };
   if (l.hours_json) {
     const spec = openingHoursSpec(parseHours(JSON.parse(l.hours_json)));

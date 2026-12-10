@@ -608,8 +608,18 @@ function lochrs(l, townRow) {
       (l.address && !closed ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
       `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
   } else {
-    left = `<div><p class="mapcap">Business pins appear here as addresses are verified.</p>` +
-      (l.address && !closed ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") + `</div>`;
+    // Sweep fix M-2 (2026-12-09): no coordinates anywhere (the listing and
+    // its town row both lack them). Emit the map container and a
+    // coords-free city payload like the city-fallback branch above: the
+    // listing map script leaves the container and caption in place when
+    // lat/lng are not numbers, so the page degrades like every other
+    // no-coords page instead of dropping the map block entirely, and it
+    // heals on its own once coordinates land.
+    const data = { mode: "city", city: `${l.city}, ${l.state}` };
+    left = `<div><div class="lmapwrap"><div id="ytp-lmap" class="lmap"></div>` +
+      `<p class="mapcap">Business pins appear here as addresses are verified.</p></div>` +
+      (l.address && !closed ? `<p><a href="${directionsUrl(l)}">Get directions</a></p>` : "") +
+      `<script type="application/json" id="ytp-lmap-data">${pyJson(data)}</script></div>`;
   }
   const sp62 = streetParts(l);
   const addr62 = sp62.street ? `${esc(sp62.street)}, ${esc(l.city)}, ${l.state}${sp62.zip ? " " + sp62.zip : ""}` : `${esc(l.city)}, ${l.state}`;
@@ -796,7 +806,7 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
     if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} <span class="gsrc">${xsrc}</span></div>`;
     c += `<div class="listed">Listed in ${esc(x.city)}</div>`;
-    if (x.address) c += `<div class="meta">${esc(x.address)}</div>`;
+    if (x.address) c += `<div class="meta">${esc(fullAddress(x))}</div>`;
     else c += `<div class="meta">${esc(x.city)}, ${x.state}</div>`;
     if (x.phone) c += `<div class="meta">${esc(x.phone)}</div>`;
     c += simReqHtml(x.path, ctaMode(l.trade_slug)) + "</div>";
@@ -883,11 +893,19 @@ async function renderListing(db, path) {
          havMi([myTown.lat, myTown.lng], [x.lat, x.lng]) <= 25))
       .map((x) => x.city_slug);
     if (nearSlugs.length) {
-      const ph = nearSlugs.map(() => "?").join(",");
-      const fillRes = await db.prepare(
-        `SELECT * FROM listings WHERE trade_slug = ? AND state = ? AND path != ? AND city_slug IN (${ph})`)
-        .bind(l.trade_slug, l.state, path, ...nearSlugs).all();
-      const fills = (fillRes.results || [])
+      // Chunked (90 per statement) like the S-1 fix in renderStatePage:
+      // 3 fixed binds + the town list would breach the same D1 100-bind
+      // cap for a listing ringed by more than ~97 in-state towns.
+      const fillRows = [];
+      for (let ci = 0; ci < nearSlugs.length; ci += 90) {
+        const chunk = nearSlugs.slice(ci, ci + 90);
+        const cph = chunk.map(() => "?").join(",");
+        const fillRes = await db.prepare(
+          `SELECT * FROM listings WHERE trade_slug = ? AND state = ? AND path != ? AND city_slug IN (${cph})`)
+          .bind(l.trade_slug, l.state, path, ...chunk).all();
+        for (const r of fillRes.results || []) fillRows.push(r);
+      }
+      const fills = fillRows
         .filter((x) => !have.has(x.path) && !holdSet.has(x.path))
         .map((x) => [townDist(x), x])
         .filter(([d]) => d != null && d <= 25)
@@ -1920,7 +1938,7 @@ function catCard(x, n, town, t) {
   c += `<div class="rtags57"><a class="rtag57" href="/${x.trade_slug}/${x.state_slug}/">${esc(t.label)}</a><span class="openline57" data-open57 hidden></span></div>`;
   const storefront = CARD_ADDRESS_TRADES.has(x.trade_slug) || CARD_ADDRESS_TRADES.has(t.trade_slug);
   const metaLoc = storefront && x.address
-    ? esc(x.address)
+    ? esc(fullAddress(x))
     : (x.trade_slug === "restaurants" || t.trade_slug === "restaurants")
       ? `${esc(x.city)}, ${x.state}`
       : (pinned ? `${esc(x.city)}, ${x.state} · ${dist.toFixed(1)} mi` : `Serves ${esc(x.city)} area`);
@@ -2114,6 +2132,11 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     ? `<div class="railcard"><h2>${esc(t.short_name || t.label)} near ${esc(city)}</h2><div class="nearlinks">${near.slice(0, 6).map(([, r]) => `<a href="/${tradeSlug}/${stateSlug}/${r.city_slug}/">${esc(t.label)} in ${esc(r.city)}, ${st}</a>`).join("")}</div></div>`
     : "";
 
+  // Sweep fix M-2 (2026-12-09): the map aside below is unconditional.
+  // When a town has no coordinates and no pinned listings the panel still
+  // renders (empty pins payload, null center) and the map script hides it
+  // gracefully, instead of the page omitting the map block entirely. The
+  // subcategory renderer carries the same change.
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${tradeSlug}/">${esc(t.label)}</a> / <a href="/${tradeSlug}/${stateSlug}/">${esc(stName)}</a> / ${esc(city)}</nav>` +
     `<h1>Top-rated ${esc(t.label)} in ${esc(city)}, ${st}</h1>` +
@@ -2127,7 +2150,7 @@ async function renderCategory(db, tradeSlug, stateSlug, citySlug) {
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
     subBlock + sibBlock + nearBlock + faqBlock +
-    `</div>` + ((pins.length || (town && typeof town.lat === "number")) ? `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` : "") + `</div>` +
+    `</div>` + `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` + `</div>` +
     `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
     `</main>`;
@@ -2305,7 +2328,7 @@ async function renderSubcategory(db, tradeSlug, stateSlug, citySlug, subcatSlug)
     `<details class="listed"><summary>How results are ranked</summary><p>Featured partners come first and are labeled Sponsored · Featured. After them, pros with reviews come before pros without reviews: among reviewed pros, a higher rating counts for more, and so do more reviews. Pros without reviews follow, nearest first. The Sort control in the filters can reorder the list by rating, review count, or distance instead. The labeled Featured spot is the only paid placement; nothing else about the order is for sale.</p></details>` +
     `<p class="listed">Map pins show listings with a verified street address. A listing without a verified address is placed by its town center for distance only and marked "Serves ${esc(city)} area"; it gets no map pin. Every listing keeps its town and category pages.</p>` +
     sibBlock + nearBlock + faqBlock +
-    `</div>` + ((pins.length || (town && typeof town.lat === "number")) ? `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` : "") + `</div>` +
+    `</div>` + `<aside class="cat-map" aria-label="Map"><div class="mappanel"><div id="ytp-map" class="ytp-map"></div></div></aside>` + `</div>` +
     `<script type="application/json" id="ytp-catpins">${pyJson(pins)}</script>` +
     `<script type="application/json" id="ytp-catcenter">${pyJson({ lat: town.lat, lng: town.lng, city, state: st })}</script>` +
     `</main>`;
@@ -2535,11 +2558,19 @@ async function renderStatePage(db, tradeSlug, stateSlug) {
     byCity.get(x.city_slug).push(x);
   }
   const slugs = [...byCity.keys()];
-  const twRes = await db.prepare(
-    `SELECT * FROM towns WHERE state_slug = ? AND city_slug IN (${slugs.map(() => "?").join(",")})`)
-    .bind(stateSlug, ...slugs).all();
+  // Sweep fix S-1 (2026-12-09): the town lookup is chunked. D1 caps a
+  // statement at 100 bound parameters; auto-repair/california has 121
+  // gated cities, so the single IN (...) bind threw, the render aborted,
+  // and this one hub fell through to a 404 while every smaller
+  // trade/state worked. 90 city binds + the state bind stays under the cap.
   const townBy = {};
-  for (const tw of twRes.results || []) townBy[tw.city_slug] = tw;
+  for (let ci = 0; ci < slugs.length; ci += 90) {
+    const chunk = slugs.slice(ci, ci + 90);
+    const twRes = await db.prepare(
+      `SELECT * FROM towns WHERE state_slug = ? AND city_slug IN (${chunk.map(() => "?").join(",")})`)
+      .bind(stateSlug, ...chunk).all();
+    for (const tw of twRes.results || []) townBy[tw.city_slug] = tw;
+  }
   const cities = slugs.map((slug) => {
     const tw = townBy[slug];
     return {
@@ -3039,12 +3070,15 @@ async function renderTownHub(db, stateSlug, townSlug) {
   }
   const tradesHtml = tradeList.map((tr) =>
     `<li>${servable.has(tr.slug) ? `<a href="/${tr.slug}/${stateSlug}/${townSlug}/">${esc(tr.label)}</a>` : esc(tr.label)} ${fmtNum(tr.n)}</li>`).join("");
-  const mapBlock = (pins.length || center) ? (
+  // Sweep fix M-2 (2026-12-09): the map block (container + pins payload)
+  // is always emitted, on town hubs as on category pages; the town map
+  // script hides the panel when there are no pins and no center.
+  const mapBlock = (
     `<h2>Businesses in ${esc(town.city)}: the map</h2>` +
     `<p>Pins show listings with a verified street address.</p>` +
     `<div class="mappanel" style="background:#fff;border:1px solid #e4e0d5;border-radius:12px;overflow:hidden;margin:0 0 20px"><div id="ytp-map" class="ytp-map"></div></div>` +
     `<script type="application/json" id="ytp-townpins">${pyJson(pins)}</script>` +
-    (center ? `<script type="application/json" id="ytp-towncenter">${pyJson(center)}</script>` : "")) : "";
+    (center ? `<script type="application/json" id="ytp-towncenter">${pyJson(center)}</script>` : ""));
   const faqHtml = faqs.map(([q, a]) => `<h3 style="margin:18px 0 6px">${esc(q)}</h3><p style="margin:0">${esc(a)}</p>`).join("");
   const main =
     `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${stateSlug}/">${esc(stRow.name)}</a> / ${esc(town.city)}</nav>` +

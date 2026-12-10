@@ -1,0 +1,49 @@
+INSERT INTO listings (path,trade_slug,slug,name,city,state,state_slug,city_slug,phone,phone_digits,address,website,website_domain,email,facebook,rating,rating_text,review_count,rating_source,hours_json,hours_tz,lat,lng,pin_source,cell,image_url,page_title,meta_desc,og_title,show_website_link,crumb_linked,from_business,amen_html,services_json,attrs_json,dnc,updated_at,hours_checked,indexable,topic_html,entity_id,reliability_score,content_hash,conflict_count,publish_state,license_status,entity_status,formed_date,site_status,verified_at,legal_name,entity_type,verified_fact_count,latest_review_date) VALUES('statues-and-landmarks/ox-bow-trail-historical-marker-ashland','statues-and-landmarks','ox-bow-trail-historical-marker-ashland','Ox-Bow Trail Historical Marker','Ashland','NE','nebraska','ashland',NULL,NULL,'Ashland, NE 68003',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'Google',NULL,NULL,'41.039166666','-96.368333333','pin',NULL,NULL,'Ox-Bow Trail Marker, Ashland: Salt Creek Ford','Ox-Bow Trail marker 219 at Ashland: the 250 mile wagon loop to Fort Kearny, the limestone Saline Ford on Salt Creek, and Lincoln''s water works.','Ox-Bow Trail Marker, Ashland: Salt Creek Ford',0,1,NULL,NULL,NULL,'[]',0,'2026-12-10',NULL,1,'<h2>Visitor Essentials</h2>
+<ul>
+<li><strong>Address:</strong> U.S. 6 at the Lincoln City Water Treatment Plant, Ashland, NE 68003 (state marker 219, per the state marker list)</li>
+<li><strong>Hours:</strong> Outdoor roadside marker; view in daylight</li>
+<li><strong>Admission:</strong> Free</li>
+<li><strong>Shows or events:</strong> None at the marker; it is a short roadside stop at Ashland</li>
+<li><strong>Parking and directions:</strong> Roadside stop on U.S. 6 at Ashland; the Salt Creek ford the marker describes lay just west of the marker</li>
+<li><strong>Best time to visit:</strong> Daylight, paired with the Salt Creek crossing ground in Ashland and a drive west along the Platte Valley trail corridor</li>
+<li><strong>Official site:</strong> The marker has no official website; it is Nebraska State Historical Society marker 219</li>
+</ul>
+<p><strong>Fact chips:</strong> Marker: Nebraska marker 219 · Route in use: from the 1840s, declining in the mid 1860s · Route length: about 250 miles, Nebraska City to Fort Kearny · Notable number: millions of pounds of freight carried, per the marker text</p>
+<h2>The Story</h2>
+<p>Why would freight wagons take a 250 mile loop shaped like a piece of harness, when a straighter line west was sitting right there on the map?</p>
+<h3>The hook</h3>
+<p>Because the loop had water, wood, grass, and one priceless asset at Ashland: a crossing. Salt Creek was mud along most of its length, a trap for loaded wagons, but at the Saline Ford limestone ledges lay just under the water and formed a natural low water bridge. So from the 1840s the Ox-Bow Trail swung north from the Missouri River towns to the Platte, crossed Salt Creek on stone, and ran west to Fort Kearny, carrying thousands of emigrants and millions of pounds of freight. Many of the travelers were Mormons bound for the Great Salt Lake Valley.</p>
+<h3>Timeline</h3>
+<ul><li><strong>1840s:</strong> The Ox-Bow Trail, also called the Old Fort Kearny or Nebraska City Road, is carrying emigrants and freight west</li><li><strong>1840s to 1860s:</strong> Wagons cross Salt Creek at the Saline Ford at Ashland, on limestone ledges that form a natural low water bridge</li><li><strong>1860:</strong> Alexander Majors of Russell, Majors and Waddell has a direct cut off surveyed from Nebraska City to Fort Kearny, cutting about 75 miles</li><li><strong>Mid 1860s:</strong> Travel on the Ox-Bow Trail declines as the direct routes take over</li><li><strong>1932:</strong> A pumping station is built near the marker and a 36 inch water main is laid to Lincoln</li><li><strong>1950s:</strong> A treatment plant and an additional 48 inch main are added at the Lincoln waterworks by the marker</li></ul>
+<h3>Details most visitors miss</h3>
+<ul><li><strong>The name is a shape.</strong> Looping north to the Platte from Plattsmouth and Nebraska City, the route resembled an ox bow, the curved wooden yoke piece, and took its name from that shape.</li><li><strong>The ford was the route.</strong> The Historical Society leaflet lists the rock bottom ford at Ashland and plentiful water and wood as the route''s advantages, and a Saunders County history page calls Saline Ford the heaviest water crossing in the region.</li><li><strong>The loop cost real miles.</strong> At about 250 miles from Nebraska City to Fort Kearny, the Ox-Bow ran about 75 miles longer than the cut off that replaced it. Wet sand and swampy ground in the eastern Platte Valley slowed it further.</li><li><strong>The marker ground still moves water.</strong> Lincoln''s supply comes from wells in the Platte Valley near here. The 1932 pumping station and mains, and the 1950s treatment plant, sit in the same valley the wagons crossed to find water.</li><li><strong>A piece of the trail survives as ruts.</strong> The Upper Oak Creek Descent Ruts of the Woodbury Cutoff, a branch of this trail system in Butler County, are listed on the National Register of Historic Places, with wagon ruts cut from 1847 to 1860 still visible in unploughed prairie. That detail comes from the ruts site''s own record, read in search results in this pass.</li></ul>
+<h3>Connections</h3>
+<p>This marker is one end of a system the other Nebraska City markers tell from the other end: the Ox-Bow was the roundabout road Nebraska City freighters used before the Cut Off, the road the Nebraska City Fort Kearny Cut Off marker and the Old Fort Kearny marker describe from the town that shipped the freight. Russell, Majors and Waddell, the firm behind the cut off, also ran the Pony Express. And the Mormon travelers on this road were part of the same migration the Mormon Trail markers across the Platte Valley follow.</p>
+<h2>What to See</h2>
+<ul>
+<li><strong>The marker text itself.</strong> Marker 219, the trail story and the Lincoln waterworks story on one panel</li>
+<li><strong>The Salt Creek crossing ground.</strong> The Saline Ford lay just west of the marker, where limestone ledges formed the natural bridge</li>
+<li><strong>The Lincoln waterworks ground.</strong> The Platte Valley wells, pumping and treatment site the marker''s second half describes</li>
+</ul>
+<h2>Nearby Landmarks</h2>
+<ul>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/north-bottoms-historical-marker-lincoln/">North Bottoms Historical Marker</a>: marker 396 in Lincoln, the city whose waterworks share this marker''s ground</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/nebraska-city-fort-kearny-cut-off-historical-marker-york-county/">Nebraska City Fort Kearny Cut-off Historical Marker</a>: marker 174, on the direct cut off that replaced the Ox-Bow loop</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/old-fort-kearny-historical-marker-nebraska-city/">Old Fort Kearny Historical Marker</a>: marker 36 at Nebraska City, the Missouri River town the Ox-Bow Trail started from</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/nebraska-chautauquas-historical-marker-crete/">Nebraska Chautauquas Historical Marker</a>: another Saunders and Saline County area marker story, at Crete</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/ashland/">More Statues and Landmarks in Ashland</a></li>
+</ul>
+<h2>FAQ</h2>
+<h3>Where is the Ox-Bow Trail marker?</h3>
+<p>The state marker list places marker 219 on U.S. 6 at the Lincoln City Water Treatment Plant at Ashland, in Saunders County. The marker sits astride the old trail route, and the Salt Creek ford it describes lay just west of the marker, per its text.</p>
+<h3>What was the Ox-Bow Trail?</h3>
+<p>A wagon route from the 1840s, also called the Old Fort Kearny or Nebraska City Road. It carried thousands of emigrants and millions of pounds of freight to the settlements, mining camps and military posts of the West. Looping north to the Platte from Missouri River towns such as Plattsmouth and Nebraska City, its shape resembled an ox bow, and that shape gave it its name.</p>
+<h3>What is the Saline Ford at Ashland?</h3>
+<p>The trail''s crossing of Salt Creek at Ashland, where limestone ledges formed a natural low water bridge. The Historical Society leaflet calls it a rock bottom ford and lists it, with plentiful water and wood, as one of the route''s advantages. A Saunders County history page calls Saline Ford the heaviest water crossing in the region.</p>
+<h3>How long was the Ox-Bow route to Fort Kearny?</h3>
+<p>About 250 miles from Nebraska City to Fort Kearny, per the Nebraska State Historical Society trails leaflet. The trail joined the old Oregon Trail from Independence, Missouri, eight miles east of Fort Kearny. Its length and its wet, swampy stretches are why a shorter cut off replaced it.</p>
+<h3>When did traffic on the trail decline?</h3>
+<p>In the mid 1860s, per the marker text, as more direct routes were developed from the Missouri to the Central Platte Valley. The Historical Society leaflet says Alexander Majors of Russell, Majors and Waddell had the direct Nebraska City to Fort Kearny Cut Off surveyed in 1860, cutting about 75 miles off the Ox-Bow distance.</p>
+<h3>Why does the marker talk about Lincoln''s water supply?</h3>
+<p>Because the marker ground is also waterworks ground. The City of Lincoln''s water supply comes from wells in the Platte Valley near the marker; a pumping station was built and a 36 inch main laid to Lincoln in 1932, and a treatment plant and an additional 48 inch main were added in the 1950s, per the marker text.</p>',NULL,NULL,NULL,0,'index',NULL,NULL,NULL,NULL,'2026-12-10',NULL,NULL,11,NULL);
+INSERT OR IGNORE INTO category_towns (trade_slug, state_slug, city_slug) VALUES('statues-and-landmarks','nebraska','ashland');

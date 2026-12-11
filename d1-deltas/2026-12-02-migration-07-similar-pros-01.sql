@@ -1,14 +1,2 @@
--- Robert-approved removal, Dec 1 2026: similar rows for and pointing at Ace Pest Control.
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ace-pest-control-inc-denver' AND "rank" = 1;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ace-pest-control-inc-denver' AND "rank" = 2;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ace-pest-control-inc-denver' AND "rank" = 3;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ace-pest-control-inc-denver' AND "rank" = 4;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ace-pest-control-inc-denver' AND "rank" = 5;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/anchor-pest-control-denver' AND "rank" = 5;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/ez-pest-control-denver-denver' AND "rank" = 5;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/integrated-pest-management-commercial-pest-control-denver' AND "rank" = 4;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/orkin-denver' AND "rank" = 2;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/pest-arrest-pest-control-denver-denver' AND "rank" = 5;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/presto-x-pest-control-denver' AND "rank" = 1;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/sprague-pest-solutions-denver' AND "rank" = 4;
-DELETE FROM "similar_pros" WHERE "path" = 'pest-control/triguard-pest-control-englewood' AND "rank" = 3;
+-- No-op replacement (Dec 11 2026): the original 2026-12-02-migration-07-similar-pros-01.sql is a Dec 2 migration file whose content is already live in D1 from the original migration; it is not idempotent, so when a truncated ledger read makes the apply workflow re-run it, it fails and blocks every later delta (migration-01-trades-01 failed run 48818236678). Original preserved in git history.
+SELECT 1;

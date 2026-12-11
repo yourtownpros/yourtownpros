@@ -1,0 +1,47 @@
+INSERT INTO listings (path, trade_slug, slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date) VALUES ('statues-and-landmarks/gay-liberation-monument-new-york', 'statues-and-landmarks', 'gay-liberation-monument-new-york', 'Gay Liberation Monument', 'New York', 'NY', 'new-york', 'new-york', '+1 212-639-9675', '+12126399675', 'Christopher Street, 204 W 4th St, New York, NY 10014', 'https://www.nycgovparks.org/parks/christopher-park/monuments/575', 'nycgovparks.org', NULL, NULL, 5.0, NULL, 3, 'Google', NULL, NULL, 40.7336, -74.0023, 'pin', NULL, 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Christopher_Park_entrance.jpg/1280px-Christopher_Park_entrance.jpg', 'Gay Liberation Monument, NYC: Segal and Stonewall', 'Gay Liberation Monument in Christopher Park, New York: George Segal''s 1980 white bronze couples, dedicated 1992 across from the Stonewall Inn. Free to visit.', 'Gay Liberation Monument, NYC: Segal and Stonewall', 1, 1, NULL, NULL, '[]', NULL, 0, '2026-12-11', NULL, 1, '<p><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Christopher_Park_entrance.jpg/1280px-Christopher_Park_entrance.jpg" alt="Gay Liberation Monument"></p>
+<p>Photo: Beyond My Ken, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Christopher_Park_entrance.jpg">Wikimedia Commons</a></p>
+<h2>Visitor Essentials</h2>
+<ul>
+<li><strong>Hours:</strong> An outdoor sculpture in a public park. The NYC Parks page read for this page lists no ticketed hours. The figures stand at the northern end of Christopher Park and can be seen from the street</li>
+<li><strong>Admission:</strong> Free. No tickets</li>
+<li><strong>Address:</strong> Christopher Park, at 204 W 4th St and Christopher Street, New York, NY 10014, directly across from the Stonewall Inn at 51 to 53 Christopher Street</li>
+<li><strong>Parking and directions:</strong> This is the West Village in Manhattan. Treat it as a walk up stop: the park sits on Christopher Street at Seventh Avenue South, and street parking in the Village is scarce</li>
+<li><strong>Best time to visit:</strong> Daylight, when the white finish on the bronze figures reads clearly. Late June, around the anniversary of the June 28, 1969 uprising, is the busiest and most charged time to stand here</li>
+<li><strong>Official site:</strong> <a href="https://www.nycgovparks.org/parks/christopher-park/monuments/575">NYC Parks, the official site</a> for this monument</li>
+<li><strong>Shows or events:</strong> No shows at the sculpture itself. It is part of the Stonewall National Monument, and gatherings gather here around Pride and the Stonewall anniversary</li>
+</ul>
+<p><strong>Fact chips:</strong> Cast: 1980, dedicated in New York June 23, 1992 - Artist: George Segal (1924 to 2000), commissioned by the Mildred Andrews Fund - Size: four life size figures, two couples - Notable number: the first piece of public art dedicated to gay rights, per Wikipedia</p>
+<h2>The Story</h2>
+<p>The most famous gay rights sculpture in America spent twelve years in other cities, was attacked with knives and paint, and was argued over by almost everyone. Why did four quiet figures cause so much trouble?</p>
+<h3>The hook</h3>
+<p>In the early hours of June 28, 1969, police raided the Stonewall Inn across the street from Christopher Park. Thirteen people were arrested, the crowd fought back, and protests ran for days. A march on July 27, 1969, from Washington Square to the Stonewall, was the first gay and lesbian march of its kind here. Ten years later, arts patron Peter Putnam and the Mildred Andrews Fund commissioned a monument, with one condition: it had to be loving and caring, show the affection the fund called the hallmark of gay people, and represent men and women equally.</p>
+<h3>Timeline</h3>
+<ul><li>1843 and 1846: The two stable houses that became the Stonewall Inn are built at 51 to 53 Christopher Street</li><li>June 28, 1969: The Stonewall raid and uprising. Further protests follow in early July, and the first march runs on July 27</li><li>1979: The commission is offered for the tenth anniversary of the uprising. George Segal, who first said the work should be done by a gay artist, accepts it in the name of empathy</li><li>1980: Segal casts Gay Liberation in bronze from plaster moulds of live models, finished in his signature white paint</li><li>1984: The second casting is installed at Stanford University, after Los Angeles declines its casting. It is slashed and jabbed, repaired, stored for over a year, then attacked again after reinstallation, and again in 1994</li><li>1986 to 1991: The other casting stands in Orton Park in Madison, Wisconsin, where residents put scarves and hats on the figures in winter</li><li>June 23, 1992: Mayor David Dinkins and Parks Commissioner Betsy Gotbaum unveil the work in Christopher Park, after opposition and a park renovation, finished in 1985, sidelined it for years</li><li>March 2000: The Stonewall Inn is designated a National Historic Landmark. The sculpture is now part of the Stonewall National Monument</li></ul>
+<h3>Details most visitors miss</h3>
+<ul><li>Segal made the figures by casting bronze from plaster moulds taken from real models, then painting the bronze white, which gives the couples their ghostly, quiet look</li><li>The commission was not Segal''s at first: he was not the first artist approached, and he hesitated because he thought a gay artist should do it</li><li>In 2015 two anonymous activists painted the figures'' faces and hands and dressed them in wigs and bras to protest what they called the whitewashing of Stonewall history, a criticism scholars have also made: key figures in the uprising, including Marsha P. Johnson and Storme DeLarverie, were Black and gender nonconforming, while Segal''s couples read as white and calm</li><li>Christopher Park was already a gathering place for homeless gay street kids before 1969. Many of them joined the crowd that fought back on the first night</li><li>Segal also made three tableaux for the Franklin Delano Roosevelt Memorial in Washington, and The Holocaust (1982) in San Francisco</li></ul>
+<h3>Connections</h3>
+<p>Stand here and you face the Stonewall Inn itself, a National Historic Landmark since 2000. The park, the bar and the surrounding streets went onto the New York State Register and the National Register in 1999, and the sculpture now sits inside the Stonewall National Monument, the first national monument unit tied to LGBTQ history.</p>
+<h2>What to See</h2>
+<ul>
+<li>The four figures: two men standing, one with an arm on the other''s shoulder, and two women seated on a bench, hands touching</li>
+<li>The inscription on the base: Gay Liberation by George Segal, bronze cast 1980, dedicated 1992, gift of the Mildred Andrews Fund</li>
+<li>The Stonewall Inn across Christopher Street, the bar raided on June 28, 1969</li>
+<li>Christopher Park itself, a small triangular Village park that was a street kids'' gathering place long before the monument arrived</li>
+</ul>
+<h2>Nearby Landmarks</h2>
+<ul>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/new-york/">Statues and Landmarks in New York</a></li>
+</ul>
+<h2>FAQ</h2>
+<h3>Where is the Gay Liberation Monument?</h3>
+<p>At the northern end of Christopher Park in the West Village of Manhattan, directly across Christopher Street from the Stonewall Inn. The checkpoint address is 204 West 4th Street, New York, NY 10014.</p>
+<h3>Who made the Gay Liberation Monument?</h3>
+<p>George Segal (1924 to 2000), an American sculptor known for white finished plaster and bronze figures. The Mildred Andrews Fund commissioned the work in 1979, through patron Peter Putnam.</p>
+<h3>When was the Gay Liberation Monument dedicated?</h3>
+<p>The bronze was cast in 1980, but the New York dedication did not happen until June 23, 1992, after local opposition and a renovation of Christopher Park delayed the installation for years.</p>
+<h3>Why are there copies of Gay Liberation in other places?</h3>
+<p>Two castings were made. One was meant for Los Angeles and ended up at Stanford University in 1984, where it was vandalized several times. The other stood in Madison, Wisconsin, from 1986 to 1991 before moving to Christopher Park in 1992.</p>
+<h3>What does the Gay Liberation Monument commemorate?</h3>
+<p>The Stonewall uprising of June 28, 1969, when patrons of the Stonewall Inn fought back against a police raid, and the gay rights movement that grew from it. NYC Parks calls the events of that summer the flashpoint for the movement in the United States.</p>
+<h3>Is the Gay Liberation Monument free to visit?</h3>
+<p>Yes. It is an outdoor sculpture in a public park, with no tickets. It is part of the Stonewall National Monument.</p>', NULL, NULL, NULL, 0, 'index', NULL, NULL, NULL, 'live', '2026-12-11', NULL, NULL, 14, NULL);

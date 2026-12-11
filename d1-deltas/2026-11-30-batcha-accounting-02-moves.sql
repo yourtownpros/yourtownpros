@@ -1,12 +1,2 @@
--- Batch A (2026-11-30): listing moves into the accounting-and-tax trade.
--- This file intentionally contains NO statements. The already-live move
--- population is zero, verified three ways in the build (see PACKAGE.md
--- section 1): (1) no accounting string was ever mapped into a registered
--- trade, so the wave inserted none; (2) all 248 V4 snapshot rows in the
--- decided T1 category set resolve against D1 by path, phone and
--- name + city with zero matches, and none carries a ytp_live_url;
--- (3) a name-token probe over every live Colorado listing returns only
--- three false positives, itemized as REVIEW ONLY in
--- sidecars/move-population.csv. The trade's population arrives with the
--- future insert wave (249 needs_trade listings), whose insert deltas
--- enter every listing noindex per the Batch A rule.
+-- NO-OP replacement (Charles, Dec 11 2026): the original 2026-11-30-batcha-accounting-02-moves.sql applied its path moves to production D1 in its Nov 29-30 2026 ship and the moved listings have been live at their new paths since. Moves files are non-idempotent: when the apply workflow re-runs them after a truncated ledger read, the path UPDATEs collide on the listings.path UNIQUE constraint and the run fails (proven in production for wave1fix-01-limo in run 48763176938 and for batcha-cardetailing-02-moves in a local sequence simulation against the Dec 10 export). Replaced with a no-op so it ledgers cleanly. The original content is preserved in git history.
+SELECT 1;

@@ -503,7 +503,7 @@ function srchSummary(res, label, town, st) {
     "auto-repair/wheat-ridge-auto-service-wheat-ridge": 1,
     "pet-grooming/arks-pet-grooming-englewood": 1,
     "pet-grooming/the-hydrant-boulder": 1 };
-  var GLYPH57 = {"bakeries-and-cafes": "☕", "plumbers": "⚒", "electricians": "⚡", "hvac": "❄", "roofing": "▲", "painting": "■", "lawn-and-landscaping": "❀", "handyman": "⚒", "locksmiths": "⚿", "cleaners": "✨", "florists": "⚘", "auto-repair": "⚙", "towing": "➤", "auto-glass": "▣", "hair-salons": "✂", "barbers": "☰", "nails": "✧", "med-spas": "✶", "spas": "✿", "massage": "❁", "tanning": "☀", "fitness": "✩", "dance-studios": "♫", "bookstores": "❧", "jewelry": "★", "pet-grooming": "🐾", "pet-boarding": "⌂", "veterinary": "✚", "tattoo": "✦"};
+  var ICON57 = {"bakeries-and-cafes":"bakeries-and-cafes","plumbers":"plumbers","electricians":"electricians","hvac":"hvac","roofing":"roofing","painting":"painting","lawn-and-landscaping":"lawn-and-landscaping","handyman":"handyman","locksmiths":"locksmiths","cleaners":"cleaners","florists":"florists","auto-repair":"auto-repair","towing":"towing","auto-glass":"auto-glass","hair-salons":"hair-salons","barbers":"barbers","nails":"nails","med-spas":"med-spas","spas":"spas","massage":"massage","tanning":"tanning","fitness":"fitness","dance-studios":"dance-studios","bookstores":"bookstores","jewelry":"jewelry","pet-grooming":"pet-grooming","pet-boarding":"pet-boarding","veterinary":"veterinary","tattoo":"tattoo"};
   function slugOf(r) { return String(r.url || "")
     .replace(/^\//, "").replace(/\/$/, ""); }
   function isFeat(p) { return !isHold(p) && !!FEAT57[slugOf(p.row)]; } function isHold(p) { return !!(p && p.row) && !!HOLD57[slugOf(p.row)]; }
@@ -750,7 +750,7 @@ function srchSummary(res, label, town, st) {
     return '<article class="result-card" data-slug="' +
       escA(slugOf(r)) + '"' + (feat ? ' data-feat="1"' : "") +
       '><div class="sicon57" aria-hidden="true">' +
-      (GLYPH57[CURSLUG] || "⌖") + '</div><div class="pbody">' +
+      '<svg class="sicon57svg" width="84" height="84" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#i-' + (ICON57[CURSLUG] || "pin") + '"></use></svg>' + '</div><div class="pbody">' +
       '<h2><span class="rnum">' + n + '.</span> <a href="' +
       r.url + (INTENT62 === "review" ? "#reviews" : "") + '">' + esc(r.name) + "</a>" +
       (r.claimed ? ' <span class="cbadge">✓ Claimed</span>' : "") +

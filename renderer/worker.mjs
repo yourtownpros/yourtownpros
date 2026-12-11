@@ -507,10 +507,37 @@ function about(l, t, st, towns, catSet) {
 }
 
 function amen(l) {
-  if (l.amen_html) return `<h2>Amenities and services</h2><div class="amen57">${l.amen_html}</div>`;
+  // Item 110 Ship A (re-based): the Family-Owned badge (badges52, from
+  // attrs_json) is canonical, so the duplicate chip is dropped when the
+  // badge renders; identical chips are deduped and the row capped at 12.
+  let badgeAttrs = [];
+  try { badgeAttrs = JSON.parse(l.attrs_json || "[]"); } catch (e) { badgeAttrs = []; }
+  const hasFamBadge = Array.isArray(badgeAttrs) && badgeAttrs.includes("Family-owned");
+  if (l.amen_html) {
+    let html = l.amen_html;
+    if (hasFamBadge) html = html.split("<span>Family-owned</span>").join("");
+    const seenSpans = new Set();
+    let spanCount = 0;
+    html = html.replace(/<span>.*?<\/span>/g, (sp) => {
+      if (seenSpans.has(sp) || spanCount >= 12) return "";
+      seenSpans.add(sp);
+      spanCount++;
+      return sp;
+    });
+    if (!html.trim()) return "";
+    return `<h2>Amenities and services</h2><div class="amen57">${html}</div>`;
+  }
   const ap = amenParts(l);
   if (ap.services.length) {
-    const chips = ap.services.map((s) => `<span>${esc(s)}</span>`).join("");
+    const seen = new Set();
+    const uniq = [];
+    for (const s of ap.services) {
+      if (seen.has(s)) continue;
+      seen.add(s);
+      uniq.push(s);
+      if (uniq.length >= 12) break;
+    }
+    const chips = uniq.map((s) => `<span>${esc(s)}</span>`).join("");
     return `<h2>Services</h2><div class="amen57">${chips}</div>`;
   }
   return "";
@@ -809,10 +836,9 @@ function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
     let c = `<div class="card"><h3><a href="/${x.path}/">${esc(x.name)}</a></h3>`;
     const xsrc = `${esc(x.rating_source || "Google")} rating`;
     const xBirdeye = srcSuppressed(x);
-    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} · ${x.review_count} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
+    if (!xBirdeye && x.rating != null && x.review_count != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} · ${fmtInt(x.review_count)} ${revWord(x.review_count)} <span class="gsrc">${xsrc}</span></div>`;
     else if (!xBirdeye && x.rating != null) c += `<div class="stars">${stars(x.rating)} ${fmtRatingText(x)} <span class="gsrc">${xsrc}</span></div>`;
-    c += `<div class="listed">Listed in ${esc(x.city)}</div>`;
-    if (x.address) c += `<div class="meta">${esc(fullAddress(x))}</div>`;
+    if (x.address) c += `<div class="listed">Listed in ${esc(x.city)}</div><div class="meta">${esc(fullAddress(x))}</div>`;
     else c += `<div class="meta">${esc(x.city)}, ${x.state}</div>`;
     if (x.phone) c += `<div class="meta">${esc(x.phone)}</div>`;
     c += simReqHtml(x.path, ctaMode(l.trade_slug)) + "</div>";

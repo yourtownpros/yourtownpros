@@ -1,9 +1,2 @@
--- Wave 1 addendum: Limo category move (listings to new paths in Lane X move pattern) + redirects from lane-q4-preview (meta bump lives in 99-meta).
-UPDATE listings SET path = 'limo-and-transportation/303-limovan-boulder-boulder', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/303-limovan-boulder-boulder';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/303-limovan-boulder-boulder', 'limo-and-transportation/303-limovan-boulder-boulder', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
-UPDATE listings SET path = 'limo-and-transportation/american-eagle-limousine-service-denver', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/american-eagle-limousine-service-denver';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/american-eagle-limousine-service-denver', 'limo-and-transportation/american-eagle-limousine-service-denver', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
-UPDATE listings SET path = 'limo-and-transportation/directline-limo-centennial', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/directline-limo-centennial';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/directline-limo-centennial', 'limo-and-transportation/directline-limo-centennial', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
-UPDATE listings SET path = 'limo-and-transportation/equity-limousine-lakewood', trade_slug = 'limo-and-transportation' WHERE path = 'auto-repair/equity-limousine-lakewood';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('auto-repair/equity-limousine-lakewood', 'limo-and-transportation/equity-limousine-lakewood', 301) ON CONFLICT (from_path) DO UPDATE SET to_path = excluded.to_path, status = excluded.status;
+-- No-op replacement (Dec 11 2026): the original 2026-11-29-wave1-10-limo.sql is non-idempotent against current live state and fails re-apply when the truncated ledger retries it (batch 42 run 48846668882). Its content is already live from the original Nov 29 apply. Original preserved in git history.
+SELECT 1;

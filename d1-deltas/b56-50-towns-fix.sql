@@ -1,0 +1,10 @@
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'otero-county', 'Otero County', 'new-mexico', 32.899444444, -105.960277777, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'raton', 'Raton', 'new-mexico', 36.485277777, -104.193611111, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'guadalupe-county', 'Guadalupe County', 'new-mexico', 35.009444444, -105.669166666, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'cibola-county', 'Cibola County', 'new-mexico', 34.877222222, -108.050833333, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'eastern-navajo-agency-tiistsooz-ndeeshgizh-bi-hahoodzo-biyidi', 'Eastern Navajo Agency / Tʼiistsʼóóz Ńdeeshgizh Bił Hahoodzo biyiʼdi', 'new-mexico', 35.0383, -108.353, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CA', 'san-diego-county', 'San Diego County', 'california', 33.3425, -116.393888888, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'flower-hill', 'Flower Hill', 'new-york', 40.806833333, -73.670583333, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'hyde-park', 'Hyde Park', 'new-york', 41.763055555, -73.898888888, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NV', 'lincoln-county', 'Lincoln County', 'nevada', 37.3519, -114.5358, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('ID', 'shoshone-county', 'Shoshone County', 'idaho', 47.4607545, -115.8226374, NULL, 1);

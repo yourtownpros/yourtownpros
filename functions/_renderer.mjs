@@ -468,10 +468,12 @@ function head(l, t, st) {
     `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">`;
 }
 
-function crumb(l, t, st) {
-  const head = `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${l.trade_slug}/">${esc(t.label)}</a> / ` +
-    `<a href="/${l.trade_slug}/${l.state_slug}/">${esc(st.name)}</a> / `;
-  if (!l.crumb_linked) return head + `${esc(l.city)}</nav>`;
+function crumb(l, t, st, hubExists) {
+  const head = `<main class="wrap" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/${l.state_slug}/">${esc(st.name)}</a> / ` +
+    (hubExists
+      ? `<a href="/${l.state_slug}/${l.city_slug}/">${esc(l.city)}</a> / `
+      : `${esc(l.city)} / `);
+  if (!l.crumb_linked) return head + `${esc(t.label)} in ${esc(l.city)}</nav>`;
   return head +
     `<a href="/${l.trade_slug}/${l.state_slug}/${l.city_slug}/" title="${escAttr(t.label)} in ${escAttr(st.name)}">${esc(t.label)} in ${esc(l.city)}</a></nav>`;
 }
@@ -832,16 +834,18 @@ function jsonld(l, t) {
 }
 
 function breadcrumbSimilar(l, t, st, similars, partner, hubExists) {
-  // Position 4 (generator T3.2): with a category page it links that page;
-  // without one it takes the bare city name and links the city hub, or
-  // the state hub where the town has no hub page either (hubExists).
+  // Breadcrumb trail (Nov 2026): Home, state hub, city hub, category
+  // town page, listing. Position 3 falls back to the state hub item
+  // where the town has no hub page (hubExists); position 4 falls back
+  // to the city hub, or the state hub where neither exists, when the
+  // category town page is missing (crumb_linked).
   const items = [
     { "@type": "ListItem", position: 1, name: "Home", item: "https://yourtownpros.com/" },
-    { "@type": "ListItem", position: 2, name: t.label, item: `https://yourtownpros.com/${l.trade_slug}/` },
-    { "@type": "ListItem", position: 3, name: st.name, item: `https://yourtownpros.com/${l.trade_slug}/${l.state_slug}/` },
+    { "@type": "ListItem", position: 2, name: st.name, item: `https://yourtownpros.com/${l.state_slug}/` },
+    { "@type": "ListItem", position: 3, name: l.city, item: hubExists ? `https://yourtownpros.com/${l.state_slug}/${l.city_slug}/` : `https://yourtownpros.com/${l.state_slug}/` },
     l.crumb_linked
       ? { "@type": "ListItem", position: 4, name: `${t.label} in ${l.city}`, item: `https://yourtownpros.com/${l.trade_slug}/${l.state_slug}/${l.city_slug}/` }
-      : { "@type": "ListItem", position: 4, name: l.city, item: hubExists ? `https://yourtownpros.com/${l.state_slug}/${l.city_slug}/` : `https://yourtownpros.com/${l.state_slug}/` },
+      : { "@type": "ListItem", position: 4, name: `${t.label} in ${l.city}`, item: hubExists ? `https://yourtownpros.com/${l.state_slug}/${l.city_slug}/` : `https://yourtownpros.com/${l.state_slug}/` },
     { "@type": "ListItem", position: 5, name: l.name, item: `https://yourtownpros.com/${l.path}/` },
   ];
   const bc = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items };
@@ -989,7 +993,7 @@ async function renderListing(db, path) {
   }
   const slots = {
     "{{HEAD}}": head(l, t, st),
-    "{{CRUMB}}": crumb(l, t, st) + `<a class="backres" href="/search/" hidden>&larr; Back to results</a>`,
+    "{{CRUMB}}": crumb(l, t, st, hubExists) + `<a class="backres" href="/search/" hidden>&larr; Back to results</a>`,
     "{{HERO}}": hero(l, t),
     "{{H1BLOCK}}": h1block(l, t),
     "{{ABOUT}}": about(l, t, st, towns, catSet),

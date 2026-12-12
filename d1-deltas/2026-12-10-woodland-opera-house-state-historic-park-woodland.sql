@@ -1,0 +1,48 @@
+INSERT INTO listings (path, trade_slug, slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date) VALUES ('statues-and-landmarks/woodland-opera-house-state-historic-park-woodland', 'statues-and-landmarks', 'woodland-opera-house-state-historic-park-woodland', 'Woodland Opera House State Historic Park', 'Woodland', 'CA', 'california', 'woodland', '(530) 666-9617', '+15306669617', '340 Second St, Woodland, CA 95695', 'https://www.parks.ca.gov/?page_id=488', 'parks.ca.gov', NULL, NULL, 4.8, NULL, 162, 'Google', NULL, NULL, 38.677777777, -121.771944444, 'pin', NULL, 'https://upload.wikimedia.org/wikipedia/commons/7/72/Woodland_Opera_House.jpg', 'Woodland Opera House, CA: A Working 1896 Theater', 'Woodland Opera House in Woodland, CA: the 1896 theater that slept for 60 years, its fire, its 300 touring companies, tours and today''s season.', 'Woodland Opera House, CA: A Working 1896 Theater', 1, 1, NULL, NULL, NULL, '[]', 0, '2026-12-10', NULL, 1, '<p><img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Woodland_Opera_House.jpg" alt="The brick front of the Woodland Opera House in Woodland, California" style="width:100%;height:auto;border-radius:10px;"></p>
+<p>Photo: basykes, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Woodland_Opera_House.jpg">Wikimedia Commons</a></p>
+<h2>Visitor Essentials</h2>
+<ul>
+<li><strong>Address:</strong> 340 Second Street, Woodland, CA 95695, on the west side of Second Street between Main Street and Dead Cat Alley, per California State Parks</li>
+<li><strong>Hours:</strong> This is a working theater, not a daily walk in museum. Mainstage productions run September to June, and building tours are available by appointment through the box office, per park listings read for this page. Check the current production calendar before a trip</li>
+<li><strong>Admission:</strong> Performance tickets and season subscriptions are sold by the Opera House; tour pricing is set by appointment, per park listings read for this page</li>
+<li><strong>Shows or events:</strong> Five mainstage productions a season, plus concerts, comedy, youth theater, student matinees and a summer melodrama program, per park listings read for this page</li>
+<li><strong>Parking and directions:</strong> Downtown Woodland street parking and lots near Second and Main Streets; the theater stands in the Downtown Woodland Historic District, a short walk from Main Street shops</li>
+<li><strong>Best time to visit:</strong> On a performance night, when the 1896 room is doing the job it was rebuilt for; arrive early to look at the horseshoe balcony before the house fills</li>
+<li><strong>Official site:</strong> <a href="https://www.parks.ca.gov/?page_id=488">Woodland Opera House State Historic Park, California State Parks</a></li>
+</ul>
+<p><strong>Fact chips:</strong> First built: 1885, the first opera house to serve the Sacramento Valley · Rebuilt: 1895 to 1896 after the 1892 fire · Architect: Thomas J. Welsh · Notable number: more than 300 touring companies played the stage by 1913</p>
+<h2>The Story</h2>
+<p>What does a theater do for sixty years with its doors boarded shut? In Woodland it waited. The opera house that fire took in 1892 and the town rebuilt in brick by 1896 closed in 1913, beaten by the movies and a lawsuit, and then simply sat in the middle of downtown, intact, while the 20th century happened around it. That long sleep is why you can still walk into a working 19th century playhouse today instead of a reconstruction of one.</p>
+<h3>Timeline</h3>
+<ul><li>1885: the first opera house to serve the Sacramento Valley opens on this site, designed by San Francisco architect Thomas J. Welsh at a cost of $28,000, per Wikipedia and the City of Woodland</li><li>July 1892: a fire that starts in Dead Cat Alley behind the theater destroys much of downtown, including the opera house, per Wikipedia</li><li>1895 to 1896: local businessman David N. Hershey buys the site and the house is rebuilt by contractor William H. Winne for $8,990, reusing some standing walls, per Wikipedia and California State Parks</li><li>By 1913: more than 300 touring companies have appeared on its stage, per Wikipedia and the City of Woodland</li><li>1913: the house closes as ticket sales fall to motion pictures and a lawsuit lands after an attendee mistakes a loading door for an exit and breaks an arm in a three foot fall, per Wikipedia</li><li>1971: the Yolo County Historical Society buys the dark theater for $12,000 to save it from demolition, per Wikipedia</li><li>1976: the house is declared a state historic park; in 1980 it is deeded to the State of California, per the City of Woodland and Wikipedia</li><li>1989: the opera house reopens after a $2,000,000 restoration, with work continuing over the next nine years, per Wikipedia</li></ul>
+<h3>Details most visitors miss</h3>
+<ul><li>The rebuild cost $8,990, less than a third of the original 1885 build, because the town reused the fire''s surviving walls and foundations, per the City of Woodland and Wikipedia</li><li>The stage hosted Nance O''Neil, Harry Davenport, Madame Helena Modjeska and John Philip Sousa and his band, per California State Parks and Wikipedia</li><li>The building is a plain two story red brick block, about 104 feet by 60 feet with 20 inch walls; the splendor is inside, in the horseshoe balcony and proscenium arch, per Wikipedia</li><li>It is one of only four fully functioning 19th century opera houses left in California, per Wikipedia</li><li>The alley behind the theater, where the 1892 fire started, is still called Dead Cat Alley, per the City of Woodland</li></ul>
+<p>The restoration added heat, air conditioning, sprinklers and accessible entry without gutting the room, and won awards from the California Preservation Foundation and the League of Historic American Theaters, per Wikipedia. Buy a ticket, and the landmark pays for its own upkeep the way it did in 1896.</p>
+<h2>What to See</h2>
+<ul>
+<li>The horseshoe balcony and proscenium arch inside the 1896 auditorium</li>
+<li>The red brick Second Street front in the Downtown Woodland Historic District</li>
+<li>Dead Cat Alley behind the theater, where the 1892 fire began</li>
+<li>The Intermission Garden and Rotary Court plaza beside the house</li>
+</ul>
+<h2>Nearby Landmarks</h2>
+<ul>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/san-diego-veterans-war-memorial-building-balboa-park-san-diego/">San Diego Veterans War Memorial Building Balboa Park San Diego</a>: the 1950 memorial hall in Balboa Park, San Diego, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/railtown-1897-state-historic-park-jamestown/">Railtown 1897 State Historic Park Jamestown</a>: the Sierra foothills movie railroad in Jamestown, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/san-joaquin-valley-national-cemetery-santa-nella/">San Joaquin Valley National Cemetery Santa Nella</a>: the national cemetery at Santa Nella, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/woodland/">More Statues and Landmarks in Woodland</a></li>
+</ul>
+<h2>FAQ</h2>
+<h3>When was the Woodland Opera House built?</h3>
+<p>The first opera house on the site opened in 1885, the first to serve the Sacramento Valley. Fire destroyed it in July 1892, and the present building was rebuilt in 1895 to 1896 by contractor William H. Winne for $8,990, reusing some of the original walls.</p>
+<h3>Why did the opera house close in 1913?</h3>
+<p>Motion pictures cut into ticket sales, and the theater lost a lawsuit brought by an attendee who mistook a loading door for an exit and fell three feet, breaking an arm. The house stayed closed and unused for almost sixty years, per Wikipedia.</p>
+<h3>Is the Woodland Opera House still a working theater?</h3>
+<p>Yes. It is one of four fully functioning 19th century opera houses in California, running mainstage productions from September to June, plus concerts, youth theater and education programs, per Wikipedia and park listings.</p>
+<h3>Can I tour the building without seeing a show?</h3>
+<p>Tours of the historic building are available by appointment for individuals and groups; call the box office at (530) 666-9617 to arrange one, per park listings read for this page.</p>
+<h3>What landmark designations does it hold?</h3>
+<p>It is California Historical Landmark 851, listed on the National Register of Historic Places on November 5, 1971, and a California State Historic Park since 1976, per California State Parks and Wikipedia.</p>
+<h3>Who performed at the Woodland Opera House?</h3>
+<p>In its touring years the stage hosted Nance O''Neil, Harry Davenport, Madame Helena Modjeska, John Philip Sousa and his band, and more than 300 touring companies in all by 1913, per California State Parks and Wikipedia.</p>', NULL, NULL, NULL, 0, 'index', NULL, NULL, NULL, NULL, '2026-12-10', NULL, NULL, 13, NULL);
+INSERT OR IGNORE INTO category_towns (trade_slug, state_slug, city_slug) VALUES ('statues-and-landmarks', 'california', 'woodland');

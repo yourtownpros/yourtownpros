@@ -77,7 +77,7 @@ header{position:sticky;top:0;z-index:60;box-shadow:0 1px 8px rgba(0,0,0,.25)}
 .fbbtn{background:none;border:0;padding:0;color:#cfe3da;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
 .fbbtn .car{font-size:10px}
 .fbdrop{display:none;position:absolute;right:0;top:calc(100% + 12px);background:#fff;border:1px solid #e4e0d5;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);min-width:262px;padding:6px;z-index:90}
-.fbdrop a{display:block;color:#1c2430;padding:9px 12px;border-radius:6px;white-space:nowrap}
+.fbdrop a{display:flex;align-items:center;min-height:44px;color:#1c2430;padding:9px 12px;border-radius:6px;white-space:nowrap}
 .fbdrop a:hover{background:#e8f3ee;color:#0e7a5f}
 .fbmenu.open .fbdrop{display:block}
 
@@ -90,7 +90,7 @@ header{position:sticky;top:0;z-index:60;box-shadow:0 1px 8px rgba(0,0,0,.25)}
 .cnav-btn{background:none;border:0;padding:4px 2px;color:#1c2430;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
 .cnav-btn .car{font-size:10px}
 .cnav-drop{display:none;position:absolute;left:0;top:calc(100% + 10px);background:#fff;border:1px solid #e4e0d5;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.22);min-width:232px;padding:6px;z-index:95;text-align:left}
-.cnav-drop a{display:block;color:#1c2430;padding:8px 11px;border-radius:6px;white-space:nowrap;font-weight:500;font-size:14px}
+.cnav-drop a{display:flex;align-items:center;min-height:44px;color:#1c2430;padding:8px 11px;border-radius:6px;white-space:nowrap;font-weight:500;font-size:14px}
 .cnav-drop a:hover{background:#e8f3ee;color:#0e7a5f}
 .cnav-item.open .cnav-drop{display:block}
 .catnav-home{background:transparent;border-bottom:0;padding-left:0;padding-right:0}
@@ -204,7 +204,7 @@ img.hslide{object-fit:cover;width:100%;height:100%}
 .umenu{position:relative}
 .udrop{display:none;position:absolute;right:0;top:calc(100% + 12px);background:#fff;border:1px solid #e4e0d5;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);min-width:190px;padding:6px;z-index:95;text-align:left}
 .umenu.open .udrop{display:block}
-.udrop a{display:block;color:#1c2430;padding:9px 12px;border-radius:6px;white-space:nowrap;text-decoration:none;font-size:14px;font-weight:600}
+.udrop a{display:flex;align-items:center;min-height:44px;color:#1c2430;padding:9px 12px;border-radius:6px;white-space:nowrap;text-decoration:none;font-size:14px;font-weight:600}
 .udrop button{display:block;width:100%;text-align:left;background:none;border:0;color:#1c2430;padding:9px 12px;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
 .udrop a:hover,.udrop button:hover{background:#e8f3ee;color:#0e7a5f}
 .header-home .hright .udrop a{color:#1c2430}
@@ -294,6 +294,7 @@ html,body{overflow-x:clip}
 html,body{overflow-x:clip}
 img,iframe{max-width:100%}
 .cnav-btn{min-height:44px;padding:10px 8px}
+a.cnav-btn{display:inline-flex;align-items:center;text-decoration:none}
 .fbbtn,.hsignin{min-height:44px}
 .hclaim{min-height:44px;display:inline-flex;align-items:center}
 .fbdrop a,.udrop a,.udrop button{min-height:44px;display:flex;align-items:center}

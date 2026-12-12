@@ -1,0 +1,11 @@
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'ellis-grove', 'Ellis Grove', 'illinois', 37.9688, -89.9106, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'tierra-amarilla', 'Tierra Amarilla', 'new-mexico', 36.700277777, -106.549722222, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('GA', 'fort-benning', 'Fort Benning', 'georgia', 32.379722222, -84.952777777, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'fort-stanton', 'Fort Stanton', 'new-mexico', 33.496083, -105.5239, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'rome', 'Rome', 'new-york', 43.210556, -75.45525, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'mckinley-county', 'McKinley County', 'new-mexico', 35.467777777, -108.541111111, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'lamy', 'Lamy', 'new-mexico', 35.395555555, -105.946388888, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'victor', 'Victor', 'new-york', 42.961156, -77.412736, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'gays', 'Gays', 'illinois', 39.45785, -88.4966, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'middle-village', 'Middle Village', 'new-york', 40.709216666, -73.88125, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'woodhaven', 'Woodhaven', 'new-york', 40.698434913, -73.857883077, NULL, 1);

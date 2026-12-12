@@ -1,13 +1,2 @@
--- QA fix 5 (Dec 8, 2026): duplicate rows and mis-traded listings named
--- in QA Pass 2 finding B3. Holds are reversible; trade moves clone the
--- row under the correct trade and 301 the old URL.
-UPDATE listings SET publish_state = 'hold' WHERE path = 'plumbers/blue-sky-plumbing-wheat-ridge-2';
-UPDATE listings SET publish_state = 'hold' WHERE path = 'plumbers/warm-welcome-heating-cooling-plumbing-westminster';
-UPDATE listings SET publish_state = 'hold' WHERE path = 'plumbers/a-clear-choice-plumbing-and-heating-englewood';
-UPDATE listings SET address = '3768 S Lipan St, Englewood, CO 80110' WHERE path = 'plumbers/a-clear-choice-plumbing-heating-englewood';
-INSERT INTO listings SELECT 'bakeries-and-cafes/mrs-mauro-s-potica-denver', 'bakeries-and-cafes', slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date FROM listings WHERE path = 'plumbers/mrs-mauro-s-potica-denver';
-UPDATE listings SET publish_state = 'hold' WHERE path = 'plumbers/mrs-mauro-s-potica-denver';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('plumbers/mrs-mauro-s-potica-denver', 'bakeries-and-cafes/mrs-mauro-s-potica-denver', 301);
-INSERT INTO listings SELECT 'electricians/mh-electrical-denver', 'electricians', slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date FROM listings WHERE path = 'plumbers/mh-electrical-denver';
-UPDATE listings SET publish_state = 'hold' WHERE path = 'plumbers/mh-electrical-denver';
-INSERT INTO redirects (from_path, to_path, status) VALUES ('plumbers/mh-electrical-denver', 'electricians/mh-electrical-denver', 301);
+-- no-op replacement: original delta already applied live; re-application fails on the truncated-ledger retry path.
+SELECT 1;

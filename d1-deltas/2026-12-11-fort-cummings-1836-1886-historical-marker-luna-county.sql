@@ -1,0 +1,49 @@
+INSERT INTO listings (path, trade_slug, slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date) VALUES ('statues-and-landmarks/fort-cummings-1836-1886-historical-marker-luna-county', 'statues-and-landmarks', 'fort-cummings-1836-1886-historical-marker-luna-county', 'Fort Cummings 1836-1886 Historical Marker', 'Luna County', 'NM', 'new-mexico', 'luna-county', '+1 800-848-4955', '+18008484955', 'Luna County, New Mexico 88030', 'http://www.cityofdeming.org/', 'cityofdeming.org', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 32.465555555, -107.646388888, 'pin', NULL, NULL, 'Fort Cummings Marker in Luna County, NM Guide', 'Fort Cummings near Deming, New Mexico: the marker says 1863 to 1886, a fort built for one spring, ten foot adobe walls and Massacre Canyon.', 'Fort Cummings Marker in Luna County, NM Guide', 1, 1, NULL, NULL, NULL, '[]', 0, '2026-12-11', NULL, 1, '<h2>Visitor Essentials</h2>
+<ul>
+<li><strong>Address:</strong> Near Cooke''s Spring, Luna County, NM 88030, about 20 miles northeast of Deming, New Mexico, per the sources read. The marker covered here is the state historical marker for the fort; the fort ruins stand nearby</li>
+<li><strong>Hours:</strong> No formal hours are stated in the sources read. The ruins are a remote desert site; plan a daylight visit only</li>
+<li><strong>Admission:</strong> No admission charge is stated in the sources read</li>
+<li><strong>Shows or events:</strong> No events are held at the fort in the sources read</li>
+<li><strong>Parking and directions:</strong> The ruins are reached by rough back roads northeast of Deming; one detailed route read in this pass runs from State Highway 26 onto Cooke''s Canyon Road and then a jeep trail, crossing cattle guards. Take a high clearance vehicle, water and a full tank, and expect no services</li>
+<li><strong>Best time to visit:</strong> A cool, clear morning. Only eroding adobe walls remain, plus the stage station site and the post graveyard to the south, so the visit is reading ruins in open desert</li>
+<li><strong>Official site:</strong> <a href="http://www.cityofdeming.org/">City of Deming</a> (the site listed on the landmark''s Google profile; it is the nearest city''s site, not a fort site)</li>
+<li><strong>Date note:</strong> The checkpoint name for this listing says 1836 to 1886. No source read supports 1836. The fort''s own marker title is Fort Cummings 1863 to 1886, and the fort was established October 2, 1863. This page uses the sourced dates and keeps the listing name only as the checkpoint label</li>
+</ul>
+<p><strong>Fact chips:</strong> Established: October 2, 1863 - Walls: 10 foot adobe - Water: Cooke''s Spring, the only large supply between Mesilla and the Mimbres River - Closed by order: October 7, 1891</p>
+<h2>The Story</h2>
+<p>Why build a fort in empty desert, twenty miles from the nearest town that would exist later? Because of one spring. Everyone crossing this country, wagon, stagecoach or Army column, had to reach the same water, and so did everyone waiting to ambush them.</p>
+<h3>Timeline</h3>
+<ul><li>1853: Cooke''s Spring takes its name from Philip St. George Cooke of the 2nd U.S. Dragoons, former commander of the Mormon Battalion, exploring this part of New Mexico</li><li>1858 to 1861: the Cooke''s Spring Station of the Butterfield Overland Mail stands near the spring, on the only large water supply between Mesilla and the Mimbres River</li><li>1848 to 1861 and after: Cooke''s Pass, the narrow gap above the spring, becomes a favored ambush place and earns the name Massacre Canyon, worse after the Bascom Affair</li><li>October 2, 1863: Capt. Valentine Dresher, Company B, 1st California Infantry of the California Column, establishes Fort Cummings by the stage station to guard the pass and the southern overland road to California</li><li>1863 to 1873: the fort grows into an adobe walled post, a 10 foot wall around a parade ground, corral and single story adobe buildings; garrisons include Company D of the 125th U.S. Colored Troops in 1866 to 1867 and the 38th Infantry from 1867</li><li>1870 to 1873: the fort is evacuated to caretaker status, then abandoned in 1873</li><li>1880 to 1886: the Army returns as Camp at Fort Cummings during Victorio''s campaign and later Apache troubles, the years the marker''s 1886 end date reflects</li><li>October 7, 1891: President Benjamin Harrison orders the fort permanently closed; the marker program later titles the post 1863 to 1886</li><li>December 21, 1969: Fort Cummings is designated on the New Mexico State Register of Cultural Properties, reference number 35</li></ul>
+<p>The fort''s job was water and road, in that order. Hold Cooke''s Spring and the pass above it, and the Southern Emigrant Trail and the Butterfield route could move. Lose them, and the road to California closed at this canyon mouth.</p>
+<h3>Details most visitors miss</h3>
+<ul><li>The spring, not the fort, came first: it was the only large supply of fresh water between Mesilla and the Mimbres River, which is why the stage station, the ambushes and the fort all stack up at one spot</li><li>Black soldiers held this post: Company D of the 125th Infantry Regiment, U.S. Colored Troops, garrisoned Fort Cummings from August 1866 to October 1867, followed by the 38th Infantry</li><li>The fort was built of the desert itself: a 10 foot adobe wall, which is why what remains today is eroding adobe rather than standing stone</li><li>The site''s paperwork outlived it: headquarters records for Fort Cummings cover 1863 to 1873 and 1880 to 1884, the fort''s two lives</li><li>The stage station site and the post graveyard survive as separate traces south of the fort walls</li></ul>
+<p>The marker compresses all of this into three lines about a small, isolated post on the Mesilla to Tucson road, built to protect the Butterfield Trail against the Apache, with only ruins left of its ten foot walls. The ruins reward the drive precisely because so little is left: water, walls and a graveyard are the whole argument.</p>
+<h2>What to See</h2>
+<ul>
+<li>The eroding adobe walls of the fort, the remains the sources describe</li>
+<li>The Cooke''s Spring site, the water that explains everything here</li>
+<li>The Butterfield stage station site near the spring</li>
+<li>The post graveyard to the south of the fort</li>
+<li>Cooke''s Pass and the canyon country above the spring, the ambush ground the fort was built to guard</li>
+</ul>
+<h2>Nearby Landmarks</h2>
+<ul>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/gila-cliff-dwellings-national-monument-mimbres/">Gila Cliff Dwellings National Monument Mimbres</a>: from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/pueblo-of-taos-historical-marker-taos-county/">Pueblo Of Taos Historical Marker Taos County</a>: from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/aztec-ruins-national-monument-aztec/">Aztec Ruins National Monument Aztec</a>: from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/luna-county/">More Statues and Landmarks in Luna County</a></li>
+</ul>
+<h2>FAQ</h2>
+<h3>What are the right dates for Fort Cummings?</h3>
+<p>The fort was established on October 2, 1863. It was abandoned in 1873, reoccupied from 1880 in the Victorio years and used again in 1886, and ordered permanently closed on October 7, 1891. The historical marker titles it Fort Cummings 1863 to 1886. The 1836 in this listing''s checkpoint name is not supported by any source read for this page.</p>
+<h3>Why was the fort built here?</h3>
+<p>For Cooke''s Spring, the only large supply of fresh water between Mesilla and the Mimbres River, and for Cooke''s Pass above it, a narrow gap where travelers were ambushed so often it earned the name Massacre Canyon. The fort guarded the spring, the Butterfield Overland Mail station site and the southern overland road to California.</p>
+<h3>What is left to see?</h3>
+<p>Only eroding adobe walls, per the sources read, plus the nearby stage station site and the post graveyard to the south. The fort''s 10 foot adobe wall once enclosed a parade ground, a corral and single story adobe buildings.</p>
+<h3>Who served at Fort Cummings?</h3>
+<p>California volunteer infantry companies first, then, among others, Company D of the 125th Infantry Regiment, U.S. Colored Troops, from August 1866 to October 1867, the 38th Infantry, and the 24th Infantry, with cavalry detachments in the 1880 to 1886 return years.</p>
+<h3>How do I get there?</h3>
+<p>The site is about 20 miles northeast of Deming, New Mexico, reached by rough back roads. One route read for this page leaves State Highway 26 for Cooke''s Canyon Road and a jeep trail past cattle guards. Go in daylight with a high clearance vehicle, water and a full tank, and expect no services.</p>
+<h3>Is the fort a state historic site?</h3>
+<p>Fort Cummings was designated on the New Mexico State Register of Cultural Properties on December 21, 1969, reference number 35, per the register listing read for this page.</p>', NULL, NULL, NULL, 0, 'index', NULL, NULL, NULL, NULL, '2026-12-11', NULL, NULL, 12, NULL);
+INSERT OR IGNORE INTO category_towns (trade_slug, state_slug, city_slug) VALUES ('statues-and-landmarks', 'new-mexico', 'luna-county');

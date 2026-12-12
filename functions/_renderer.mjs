@@ -3228,6 +3228,7 @@ const SITEMAP_MISC_URLS = [
   "https://yourtownpros.com/ratings-sources/",
   "https://yourtownpros.com/how-pros-rank/",
   "https://yourtownpros.com/guides/keep-your-business-details-consistent/",
+  "https://yourtownpros.com/no-competitor-ads/",
   "https://yourtownpros.com/remove-or-claim-my-listing/",
   "https://yourtownpros.com/categories/",
   "https://yourtownpros.com/architecture/",

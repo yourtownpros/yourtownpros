@@ -1,0 +1,49 @@
+INSERT INTO listings (path, trade_slug, slug, name, city, state, state_slug, city_slug, phone, phone_digits, address, website, website_domain, email, facebook, rating, rating_text, review_count, rating_source, hours_json, hours_tz, lat, lng, pin_source, cell, image_url, page_title, meta_desc, og_title, show_website_link, crumb_linked, from_business, amen_html, services_json, attrs_json, dnc, updated_at, hours_checked, indexable, topic_html, entity_id, reliability_score, content_hash, conflict_count, publish_state, license_status, entity_status, formed_date, site_status, verified_at, legal_name, entity_type, verified_fact_count, latest_review_date) VALUES ('statues-and-landmarks/casimir-pulaski-monument-savannah', 'statues-and-landmarks', 'casimir-pulaski-monument-savannah', 'Casimir Pulaski Monument', 'Savannah', 'GA', 'georgia', 'savannah', '+1 912-651-6610', '19126516610', '4 W Taylor St, Savannah, GA 31401', 'http://www.savannahga.gov/index.aspx?nid=768', 'savannahga.gov', NULL, NULL, 4.0, NULL, 1, 'Google', NULL, NULL, 32.0714, -81.0948, 'pin', NULL, 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/PXL_20220326_170111037.jpg/1280px-PXL_20220326_170111037.jpg', 'Casimir Pulaski Monument, Savannah: Monterey Square', 'The Casimir Pulaski Monument in Savannah''s Monterey Square: 55 feet of Italian marble by Launitz, cornerstone relaid October 11, 1853, free to visit.', 'Casimir Pulaski Monument, Savannah: Monterey Square', 1, 1, NULL, NULL, NULL, '[]', 0, '2026-12-11', NULL, 1, '<p><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/PXL_20220326_170111037.jpg/1280px-PXL_20220326_170111037.jpg" alt="The Casimir Pulaski Monument in Monterey Square, Savannah" style="width:100%;height:auto;border-radius:10px;"></p>
+<p>Photo: Justin M. Skiba, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:PXL_20220326_170111037.jpg">Wikimedia Commons</a></p>
+<h2>Visitor Essentials</h2>
+<ul>
+<li><strong>Hours:</strong> Monterey Square is an open public square on Bull Street, open around the clock; daylight is the practical visiting window for reading the relief and the inscriptions, per visitor listings read in this pass.</li>
+<li><strong>Admission:</strong> Free. The square and the monument are public, with no ticket or gate.</li>
+<li><strong>Address:</strong> Monterey Square, Bull Street at Wayne Street, Savannah, GA 31401. The checkpoint lists 4 W Taylor St, Savannah, GA 31401 for the monument.</li>
+<li><strong>Parking and directions:</strong> The square sits in the Savannah Historic District, a short walk south of Forsyth Park. Street parking around the squares is metered; most visitors arrive on foot on a squares walk.</li>
+<li><strong>Best time to visit:</strong> Morning, for shade under the live oaks and soft light on the marble shaft and the bronze relief.</li>
+<li><strong>Official site:</strong> <a href="http://www.savannahga.gov/index.aspx?nid=768">Casimir Pulaski Monument, City of Savannah (the site on the landmark''s Google listing)</a></li>
+</ul>
+<p><strong>Fact chips:</strong> Height 55 feet (17 m) | Designer Robert Launitz | Cornerstone relaid October 11, 1853 | Cost about $17,000 | Material Italian marble with granite elements</p>
+<h2>The Story</h2>
+<p>How does a monument take 74 years to happen? Congress voted a monument to Casimir Pulaski on October 29, 1779, days after he died of wounds taken at the Siege of Savannah. Savannah laid a cornerstone with Lafayette himself in the 1820s, ran out of money, shared an obelisk with Nathanael Greene for two decades, and only in the 1850s raised the money to give the Polish cavalryman a marble shaft of his own, with what was said to be his body inside it.</p>
+<h3>Timeline</h3>
+<ul><li>October 9, 1779: Pulaski is mortally wounded fighting for American liberty at the Siege of Savannah; he dies on October 11, per the monument inscription and Wikipedia.</li><li>October 29, 1779: Congress resolves that a monument be dedicated to Pulaski.</li><li>1825: a cornerstone for a Pulaski monument is laid with the Marquis de Lafayette present, first at Chippewa Square, per accounts summarized on Wikipedia; the money runs out before a monument rises.</li><li>1830s to 1852: Pulaski shares the Johnson Square obelisk with Nathanael Greene while the separate monument waits for funds.</li><li>October 11, 1853: the cornerstone is relaid in Monterey Square on the anniversary of Pulaski''s death, after about $17,000 is secured, and a body said to be Pulaski''s is placed in the monument.</li><li>January 9, 1855: the monument is dedicated, per Knight''s account on Wikipedia; the Georgia Historical Society marker says it was completed in 1854.</li><li>1995: restoration work on the monument begins; the Society of Architectural Historians dates a full restoration to 1996 to 2001, when the shaft was dismantled and copies of the Liberty figure and capital installed, the originals going to the Savannah History Museum.</li></ul>
+<p>The monument Robert Launitz designed is 55 feet of Italian marble with granite elements, topped by a statue of Liberty holding the stars and stripes banner and a laurel wreath. A bronze bas relief by Henryk Dmochowski shows the moment of Pulaski''s fall, and the shaft carries the coats of arms of Poland and of Georgia, the two homes of the man it honors.</p>
+<h3>Details most visitors miss</h3>
+<ul><li>This was the first monument dedicated to Pulaski in the United States, although Congress had called for one in 1779.</li><li>The body placed in the monument was long only said to be Pulaski''s; recent genetic reexamination is conclusive that it was Pulaski, per Wikipedia.</li><li>The inscription reads: Pulaski, the Heroic Pole, who fell mortally wounded, fighting for American Liberty at the siege of Savannah, October 9, 1779.</li><li>The monument is one of only two in Savannah that still keeps its railing; the other is the Civil War Memorial in Forsyth Park.</li><li>The Liberty figure on top today is a copy: the restoration put the original in the Savannah History Museum, per the Society of Architectural Historians account read in this pass.</li><li>Monterey Square itself was laid out in 1847 and named for the American victory at Monterrey in the Mexican American War, per visitor listings read in this pass.</li></ul>
+<p>The connections cross an ocean. Pulaski was a Polish nobleman who crossed the Atlantic to fight for a country that did not exist yet, and Savannah answered with a monument designed by a Russian born New York sculptor, with a relief by a Polish sculptor, in a square named for a battle in Mexico. The Greene and Pulaski fund that started it also built the Johnson Square obelisk a few blocks north, so the two squares tell one fundraising story in two chapters.</p>
+<h2>What to See</h2>
+<ul>
+<li>The bronze bas relief of the mounted Pulaski at the moment of his fall, by Henryk Dmochowski</li>
+<li>The statue of Liberty with the banner at the top of the 55 foot marble shaft</li>
+<li>The coats of arms of Poland and Georgia carved on the monument</li>
+<li>The inscription to the Heroic Pole and the historic marker beside the monument</li>
+<li>The railing, one of only two monument railings left in Savannah, and the live oak canopy of Monterey Square</li>
+</ul>
+<h2>Nearby Landmarks</h2>
+<ul>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/fort-pulaski-national-monument-chatham-county/">Fort Pulaski National Monument</a>: the brick fort on Cockspur Island named for the same general, east of Savannah, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/andersonville-national-historic-site-andersonville/">Andersonville National Historic Site</a>: the Civil War prison site and national cemetery in Georgia, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/jefferson-davis-memorial-historic-site-fitzgerald/">Jefferson Davis Memorial Historic Site</a>: the capture site memorial in Fitzgerald, Georgia, from the registry</li>
+<li><a href="https://yourtownpros.com/statues-and-landmarks/savannah/">More Statues and Landmarks in Savannah</a></li>
+</ul>
+<h2>FAQ</h2>
+<h3>Where is the Casimir Pulaski Monument in Savannah?</h3>
+<p>In the center of Monterey Square, on Bull Street at Wayne Street in the Savannah Historic District, not far from the ground where Pulaski was mortally wounded in 1779.</p>
+<h3>How tall is the Pulaski Monument and who designed it?</h3>
+<p>It stands 55 feet (17 m) tall in Italian marble with granite elements. Robert Launitz designed it, and Henryk Dmochowski designed the bronze bas relief of Pulaski''s fall.</p>
+<h3>Is Pulaski really buried in the monument?</h3>
+<p>A body said to be Pulaski''s was placed in the monument when the cornerstone was relaid in 1853. Wikipedia reports that recent genetic reexamination of the body is conclusive that it was Pulaski.</p>
+<h3>When was the Pulaski Monument built?</h3>
+<p>The cornerstone was relaid on October 11, 1853, after about $17,000 was raised. The Georgia Historical Society marker says the monument was completed in 1854; Knight''s account gives a dedication on January 9, 1855, and Nash gives an unveiling in 1856.</p>
+<h3>What does the inscription on the monument say?</h3>
+<p>It reads: Pulaski, the Heroic Pole, who fell mortally wounded, fighting for American Liberty at the siege of Savannah, October 9, 1779.</p>
+<h3>What does it cost to visit the Pulaski Monument?</h3>
+<p>Nothing. Monterey Square is a free public square, open around the clock, and daylight is the best time to read the relief and inscriptions.</p>', NULL, NULL, NULL, 0, 'index', NULL, NULL, NULL, NULL, '2026-12-11', NULL, NULL, 12, NULL);
+INSERT OR IGNORE INTO category_towns (trade_slug, state_slug, city_slug) VALUES ('statues-and-landmarks', 'georgia', 'savannah');

@@ -1,0 +1,10 @@
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'san-miguel-county', 'San Miguel County', 'new-mexico', 35.514444444, -104.683611111, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'capitan', 'Capitan', 'new-mexico', 33.545277777, -105.572222222, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NY', 'east-elmhurst', 'East Elmhurst', 'new-york', 40.770555555, -73.893611111, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'carrizozo', 'Carrizozo', 'new-mexico', 33.641666666, -105.877222222, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'roswell', 'Roswell', 'new-mexico', 33.394166666, -104.523055555, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('ID', 'idaho-county', 'Idaho County', 'idaho', 45.216111, -115.570833, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'chimayo', 'Chimayo', 'new-mexico', 36.003888888, -105.946944444, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CA', 'modoc-county', 'Modoc County', 'california', 41.565555555, -120.441666666, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'ute-park', 'Ute Park', 'new-mexico', 36.558333333, -105.121111111, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'cimarron', 'Cimarron', 'new-mexico', 36.510833333, -104.915833333, NULL, 1);

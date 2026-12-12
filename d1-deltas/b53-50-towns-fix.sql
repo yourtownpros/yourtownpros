@@ -1,0 +1,11 @@
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'union-county', 'Union County', 'illinois', 37.552, -89.3464, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NM', 'sandoval-county', 'Sandoval County', 'new-mexico', 35.7789, -106.321, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('MI', 'petoskey', 'Petoskey', 'michigan', 45.383888888, -84.934444444, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('NV', 'tonopah', 'Tonopah', 'nevada', 38.5964, -116.876, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'benson', 'Benson', 'illinois', 40.851111, -89.120278, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CO', 'la-junta', 'La Junta', 'colorado', 38.042778, -103.429167, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CA', 'berkeley', 'Berkeley', 'california', 37.872222222, -122.259722222, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'chicago', 'Chicago', 'illinois', 41.9662, -87.6885, NULL, 2);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CA', 'bridgeport', 'Bridgeport', 'california', 38.213055555, -119.011944444, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('IL', 'springfield', 'Springfield', 'illinois', 39.8338, -89.5575, NULL, 1);
+INSERT OR IGNORE INTO towns (state, city_slug, city, state_slug, lat, lng, tz, listing_count) VALUES ('CA', 'warner-springs', 'Warner Springs', 'california', 33.388333333, -116.793333333, NULL, 1);
